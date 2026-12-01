@@ -63,7 +63,7 @@ Correctness here comes from machine-checked proofs, so the hand-written librarie
 
 - **No `sorry`.** CI runs a sorry audit over `LeanAID` and `App`
   (`Beneficial-AI-Foundation/veritooling/actions/sorry-audit`) and flags any new
-  `sorry` on a pull request. The 314 theorems are proved without it.
+  `sorry` on a pull request. The theorems are proved without it.
 - The safety theorems are checked by the **kernel** with standard axioms only
   (`propext`, `Classical.choice`, `Quot.sound`).
 - The **conformance** checks (`LeanAID/Conformance/`) use `native_decide` by design —
