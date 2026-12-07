@@ -53,8 +53,8 @@ milestones:
 | later | differential testing, mutation testing, virtual patients, coverage |
 
 Later task descriptions covered the virtual-patient experiment, the reproduction scripts
-for the findings, and branch coverage. Each said what to do, what was out of bounds, and
-when to stop and ask.
+for the findings, branch coverage, and a corrected version of oref0 (below). Each said what
+to do, what was out of bounds, and when to stop and ask.
 
 ## The rules every session followed
 
@@ -106,6 +106,36 @@ of review that followed, led to changes:
 - The second round asked for requirement statuses, the mutation report and the `--safe` option to be
   stated precisely.
 
+## The corrected version
+
+After the findings, a separate task asked the agent for a corrected version of oref0 next
+to the faithful translation, fixing five findings (F-04, F-11, F-12, F-23, F-24). Its main
+rule protected what had already been shown: **nothing in `LeanAID/Core`, the translation
+tested against oref0, may change**, and no existing theorem statement about it may change.
+At the end, `git diff` on `LeanAID/Core` had to be empty, and it was. If a fix seemed to
+need a change in `Core`, the agent had to stop and ask.
+
+Each fix is the smallest change that removes the problem, in its own file in
+`LeanAID/Fixed`, calling `Core` for everything else. For each fix the task asked for three
+theorems:
+
+- **a trigger**: a decidable condition saying exactly when the fix changes anything;
+- **nothing else changed**: without the trigger, the corrected result is oref0's, for every
+  input;
+- **the fix works**: with the trigger, the result is safe.
+
+For the combined version, the safety theorems were restated without the exceptions they
+have for oref0 (for example, "never above the maximum rate" with no rounding allowance).
+The same fixes were written as patches to oref0's JavaScript, applied to a copy, and the
+patched oref0 and the Lean version gave identical results on 100,000 random cases. Where a
+theorem could not be proved as intended, the gap is listed in `docs/FIXED.md`.
+
+The task for the fix of F-12 was written twice (see "What went wrong"). The second task
+gave explicit targets, measured with the virtual patients: no rate above the limit, no
+more missed low-glucose suspends than oref0, and no patient with more time below 54 mg/dL
+than with oref0. It asked the agent to report what it got, not the targets, and, if a
+target was missed, to find out why before trying anything else.
+
 ## Timeline
 
 | when | what |
@@ -115,6 +145,8 @@ of review that followed, led to changes:
 | 18–19 November, 21:55–09:55 | virtual patients: 512 closed-loop runs, unattended overnight |
 | 19–23 November | runs of the loop over many cycles; reproduction scripts for the findings |
 | 23 November | branch coverage and the 100,000-case pump-history test |
+| 25 November, 10:43–18:44 | the corrected version in five milestones: fixes and their theorems, the combined version, `--fixed` in `aid-lean`, JavaScript patches, virtual patients |
+| 26 November, morning | the second version of the F-12 fix |
 
 ## What went wrong, and how it was caught
 
@@ -130,3 +162,12 @@ of review that followed, led to changes:
   limit would not break them (`docs/MUTATION.md`).
 - **A failed proof pointed to an edge case in oref0.** The proof that the dose never exceeds the maximum
   rate failed, and the counterexample (0.83 U/h rounded up to 0.85 U/h) is finding F-04.
+- **A proved fix can still be the wrong fix.** The first fix for F-12 (a missing maximum
+  basal setting) refused to dose. Lean proved what it was asked to: no rate above the
+  scheduled basal and no microbolus. But the virtual patients showed that it also never set
+  a zero temp at low glucose: with the F-12 fault, the safety monitor counted 962 missed
+  low-glucose suspends (oref0: 1), and 3 of 30 patients spent more time below 54 mg/dL than
+  with oref0. The fix was redone as a cap at the scheduled basal, with low-glucose suspend
+  proved for the new version: 0 rates above the limit, 0 missed suspends, and no patient
+  worse than with oref0 (`docs/FIXED.md`). A proof covers only what the theorem states, so
+  the simulation mattered as much as the proof.
