@@ -30,7 +30,7 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs**: 310 theorems, no `sorry`, standard axioms only. They include
+4. **Machine-checked proofs**: 311 theorems, no `sorry`, standard axioms only. They include
    safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
    stays within the maximum rate, no insulin when glucose is low, no extra insulin at the
    insulin-on-board limit, bad sensor data never adds insulin), and 52 of oref0's unit tests generalized to every valid input.

@@ -14,7 +14,7 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | SR2011 1.7.1, 1.2.1 | R2 no negative rate | `rate_le_roundBasal_maxSafeBasal` (0 ≤ r) | STB-08 | proved |
 | SR2011 1.2.1; CFR880 (b)(7)(ii) | R3 rounding | `rate_can_exceed_maxSafeBasal`, `roundBasal_overshoot`, `roundBasal_monotone` | DB-01–05, DB-68–70 | finding F-04; strongest true version proved |
 | SR2011 1.2.5 | R4 duration | — | DB-08, DB-14 | planned (NaN durations possible on invalid input, see F-06) |
-| SR2011 1.3.1, 1.3.2 | R5 microbolus limits | `microbolus_limits` | none in oref0's suite (F-01) | partly proved, up to double rounding: u > 0, u ≤ maxBolus; ≤ half of insulinReq only as a lemma on the computed value (`smbMicroBolus_le`); bolus increment not proved |
+| SR2011 1.3.1, 1.3.2 | R5 microbolus limits | `microbolus_limits`, `microbolus_le_half_insulinReq` | none in oref0's suite (F-01) | partly proved, up to double rounding: u > 0, u ≤ maxBolus, u ≤ half of insulinReq; bolus increment not proved |
 | SR2011 1.3.16; HA2010 3.1.3 | R6 microbolus ≤ max_iob | `microbolus_limits` | none in oref0's suite (F-01) | proved up to double rounding (iob + u ≤ max_iob) |
 | SR2011 1.3.5 | R7 microbolus spacing | `microbolus_limits` | none in oref0's suite (F-01) | proved for the age rounded to 0.1 min (lastBolusAge > SMBInterval); actual gap > SMBInterval − 0.05 min (`Time.p5_gap` for legal runs) |
 | HA2010 1.1; SR2011 1.3.14 | R8 low glucose suspend | `low_glucose_suspend` | DB-23–25 | proved |

@@ -33,9 +33,9 @@ theorem units_needs_prelude {inp : DBInputs} (hv : ValidInput inp) {u : JsNum}
     actual gap is more than `SMBInterval − 0.05` minutes). The two bounds hold up to
     double rounding: relative 2^-50 (resp. 2^-44) plus at most 2^-90 (resp. 2^-79)
     units (FINDINGS F-16). `maxBolus` and `SMBInterval` are the code's own
-    `smbMaxBolus` and `smbInterval`. Not stated here: that `u` is at most half of
-    `insulinReq` (a lemma on the computed value, `smbMicroBolus_le`), and that `u` is a
-    multiple of the bolus increment (not proved). -/
+    `smbMaxBolus` and `smbInterval`. The half-of-insulinReq limit is
+    `microbolus_le_half_insulinReq`. Not stated: that `u` is a multiple of the bolus
+    increment (not proved). -/
 theorem microbolus_limits {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     (hu : (determineBasal inp).units = some (.fin u)) :
     ∃ pre, dbPrelude inp = .ok pre ∧
@@ -92,6 +92,46 @@ theorem microbolus_limits {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     have := tiny_pos; have := tiny_le
     grind
   · exact hage
+
+/-- **H2 (R5): a microbolus is at most half of insulinReq.** For valid input, every
+    microbolus that `determine_basal` issues is a finite, positive number `u`, and
+    `u ≤ insulinReq / 2` up to double rounding (relative 2^-50 plus at most 2^-90 units,
+    FINDINGS F-16). Here `insulinReq` is `smbInsulinReq`, the value the SMB block
+    receives (lines 1058-1068); `dbDose_units` proves that the issued microbolus is
+    computed from it. This completes `microbolus_limits`, which does not state the
+    half-of-insulinReq limit. Not stated: that `u` is a multiple of the bolus increment. -/
+theorem microbolus_le_half_insulinReq {inp : DBInputs} (hv : ValidInput inp) {x : JsNum}
+    (hu : (determineBasal inp).units = some x) :
+    ∃ pre, dbPrelude inp = .ok pre ∧ ∃ u ir : Rat, x = .fin u ∧ 0 < u ∧
+      smbInsulinReq (dbPredict inp pre) = .fin ir ∧ u ≤ ir / 2 + ir / 2 ^ 50 + 1 / 2 ^ 90 := by
+  obtain ⟨pre, hpre⟩ := units_needs_prelude hv hu
+  refine ⟨pre, hpre, ?_⟩
+  unfold determineBasal at hu; rw [hpre] at hu; simp only at hu
+  rcases dbDose_units (dbPredict inp pre) _ hu with h | hsmb
+  · simp at h
+  obtain ⟨hg, hueq⟩ := hsmb
+  unfold smbGivesBolus at hg
+  simp only [Bool.and_eq_true] at hg
+  obtain ⟨-, hpos⟩ := hg
+  rw [← hueq] at hpos
+  cases x with
+  | nan => simp at hpos
+  | fin u =>
+    simp at hpos
+    obtain ⟨p, g, mm, io, ct, meal, h1, -, -, -, -, -, hpp, -⟩ := prelude_ok hpre
+    have vp := hv.validProfile (stProfile_ok h1)
+    have hinc : ∀ y : Rat, (dbPredict inp pre).p.bolus_increment = some (.fin y) → 0 < y := by
+      show ∀ y : Rat, pre.p.bolus_increment = some (.fin y) → 0 < y
+      rw [hpp]; exact vp.bolus_increment
+    cases hir : smbInsulinReq (dbPredict inp pre) with
+    | nan =>
+      exfalso; rw [hir] at hueq
+      unfold smbMicroBolus at hueq
+      obtain ⟨y, hy, -⟩ := smbBolusIncrement_pos hinc
+      simp [hy] at hueq
+    | fin ir =>
+      rw [hir] at hueq
+      exact ⟨u, ir, rfl, hpos, rfl, (smbMicroBolus_le hinc hueq.symm hpos).2.1⟩
 
 /-- **H4 (R11): insulin on board at or above max_iob.** For valid input, if the
     prelude succeeds and IOB is at least `max_iob`, then every finite issued rate

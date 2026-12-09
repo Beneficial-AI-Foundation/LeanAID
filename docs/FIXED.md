@@ -246,7 +246,7 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | R12 (implementation condition) | `cgmError_no_increase` | `cgmError_no_increase_fixed` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
 | R8, R9 low-glucose suspend | `low_glucose_suspend`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command |
-| R5, R6, R7 microbolus | `microbolus_limits` (valid input) | `microbolus_limits_fixed` (`ValidInputFixed`): the same limits |
+| R5, R6, R7 microbolus | `microbolus_limits` (valid input); `microbolus_le_half_insulinReq`, added later | `microbolus_limits_fixed` (`ValidInputFixed`): the same limits; no counterpart of `microbolus_le_half_insulinReq` yet |
 | R11 IOB at `max_iob` | `iob_at_max` | `iob_at_max_fixed`: the same |
 | R13 missing data | `missing_current_basal`, `missing_targets`, `missing_iob` | `missing_current_basal_fixed`; `missing_targets_fixed`, `missing_iob_fixed` (oref0's error and no rate; the statements still say "no rate other than 0" for the F-12 case, which was the first version's result) |
 | rates are doubles | `rate_double` | `rate_double_fixed` |

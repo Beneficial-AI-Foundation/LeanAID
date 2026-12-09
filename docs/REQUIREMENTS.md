@@ -67,11 +67,11 @@ at most `maxBolus` (oref0's `maxSMBBasalMinutes` / `maxUAMSMBBasalMinutes` worth
 the bolus increment. *Sources:* SR2011 1.3.1 (maximum bolus dosage limit), 1.3.2
 (bolus increments); HA2010 1.1. *Status:* **partly proved, up to double rounding**:
 `microbolus_limits` states `u > 0` and `u ≤ maxBolus + maxBolus/2^50 + 2^-90` (in
-doubles the microbolus can be one ulp above maxBolus; F-16). It does **not** state "at
-most half of insulinReq" or "a multiple of the bolus increment". Half of insulinReq (with
-the same tolerance) is proved as a lemma (`smbMicroBolus_le`) but is not part of the
-headline statement: it bounds the value the SMB block computes, not the issued result. The
-increment property is not proved. `maxBolus` is bounded through the code's own
+doubles the microbolus can be one ulp above maxBolus; F-16).
+`microbolus_le_half_insulinReq` states that every issued microbolus is finite and
+`u ≤ insulinReq/2 + insulinReq/2^50 + 2^-90`, where `insulinReq` is the value the SMB block
+receives (`smbInsulinReq`, lines 1058-1068). The increment property ("a multiple of the
+bolus increment") is not proved. `maxBolus` is bounded through the code's own
 `smbMaxBolus`, which the theorem does not restate, and valid input puts no upper bound on
 `maxSMBBasalMinutes` or `maxUAMSMBBasalMinutes`, so `maxBolus` can be large.
 
