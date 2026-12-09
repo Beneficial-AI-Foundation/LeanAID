@@ -27,7 +27,7 @@ import LeanAID.Proofs.Lifted
 import LeanAID.Proofs.Tests
 import LeanAID.Proofs.TestsSmall
 import LeanAID.Core.Step
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 import LeanAID.Proofs.RateDouble
 import LeanAID.Time.Run
 import LeanAID.Time.System

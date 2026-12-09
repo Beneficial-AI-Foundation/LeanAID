@@ -1,6 +1,6 @@
 import LeanAID.Time.System
 import LeanAID.Proofs.Lifted
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # Facts about the IOB input of a cycle

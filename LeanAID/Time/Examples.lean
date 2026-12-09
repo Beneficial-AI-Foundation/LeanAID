@@ -1,5 +1,5 @@
 import LeanAID.Time.Build
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # Boundary cases checked by the kernel

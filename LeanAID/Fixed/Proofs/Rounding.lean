@@ -1,6 +1,6 @@
 import LeanAID.Fixed.Rounding
 import LeanAID.Proofs.Headline
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # F-04: theorems about the fixed rounding

@@ -1,6 +1,6 @@
 import LeanAID.Fixed.MaxBasal
 import LeanAID.Fixed.Proofs.Rounding
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # F-12: theorems about the fixed handling of a missing maximum basal

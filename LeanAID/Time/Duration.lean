@@ -1,6 +1,6 @@
 import LeanAID.Time.System
 import LeanAID.Proofs.Headline
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # Durations of issued temps

@@ -1,5 +1,5 @@
 import LeanAID.Fixed.Undated
-import LeanAID.Proofs.ReviewFindings
+import LeanAID.Proofs.Findings
 
 /-!
 # F-11: theorems about the fixed staleness check

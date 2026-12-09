@@ -21,6 +21,14 @@ when they also constrain that case. "Valid input" is defined in `docs/DESIGN.md`
 section "Valid input" and in Lean as `LeanAID.ValidInput`; every requirement below
 that says "for valid input" uses exactly that definition.
 
+This adaptation leaves a gap that matters for the hazards cited, which are about delivered
+insulin. What the pump delivers also depends on a temp that oref0 leaves running, on the
+scheduled basal that resumes after a cancel (rate 0, duration 0), and on what happens after
+an error result. The requirements and their proofs constrain what oref0 issues; where one
+of these cases escapes a requirement, the requirement lists it as not covered. Valid input
+does not bound every setting: in particular there is no lower limit on `min_bg` and no upper
+limit on `maxSMBBasalMinutes`, so bounds stated relative to those settings inherit them.
+
 Theorem names and results are in `docs/TRACEABILITY.md`.
 
 ---

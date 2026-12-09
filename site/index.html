@@ -269,7 +269,7 @@ footer li { margin: 3px 0; }
 <section class="alt" id="proved">
   <div class="wrap">
     <h2>What is proved</h2>
-    <p class="sub">Proved for every possible input, as long as the user's settings make sense.</p>
+    <p class="sub">Proved for every input that passes our validity checks, which do not yet limit every setting (for example the user's target glucose). The proofs are about what lean-oref0 sends to the pump each cycle, not the insulin the pump ends up delivering: a temporary rate left running, or cancelled, is covered only where a card says so.</p>
     <div class="props">
       <div class="prop"><h3>Every rate it sets stays within the maximum <span class="tag ok">Proved, except rounding</span></h3><p>Rounding can go over by a tiny amount (see What we found); the corrected version has no such exception. Not covered: a temporary rate that is already running when the maximum drops (see the smaller observations), and an invalid rate, which oref0 can send in one rare case.</p></div>
       <div class="prop"><h3>No insulin when glucose is low <span class="tag ok">Proved</span></h3><p>If glucose is below oref0's low threshold and not rising, lean-oref0 sets a zero rate for 30 to 120 minutes, or keeps a zero rate that is already running, and gives no extra boluses. The threshold is computed from the user's target setting, which the proofs do not check. Not covered: readings oref0 treats as flat, and one rare case where the zero rate has no valid duration (fixed in the corrected version).</p></div>
@@ -340,7 +340,7 @@ footer li { margin: 3px 0; }
     <ul class="limits">
       <li><b>Research only.</b> Not a medical device and not for dosing insulin.</li>
       <li><b>The program, not the body.</b> The proofs cover what the algorithm decides, not how a patient's glucose responds.</li>
-      <li><b>Consistent settings.</b> The proofs assume the user's settings make sense, for example a maximum rate at least as high as the usual rate.</li>
+      <li><b>Consistent settings.</b> The proofs assume the user's settings are consistent, for example a maximum rate at least as high as the usual rate. These checks do not limit every setting: a very low target glucose, for example, is accepted.</li>
       <li><b>Rounding.</b> The Lean version rounds every arithmetic operation exactly as JavaScript does, so two proved limits (the extra-bolus cap and the cap on active insulin) hold up to a rounding error smaller than one part in 10<sup>13</sup>. JavaScript's exponential function is not exactly rounded and ours is: an independent reviewer measured a difference in the last digit for 8% of the values oref0 uses. The exponential is only used to compute the insulin still active in the body; on oref0's 51 test cases for that calculation, the results are identical. On 100,000 random pump histories, 69,914 of them with the exponential insulin curve, the results are identical.</li>
       <li><b>Not everything is rewritten.</b> 44% of oref0's algorithm library is translated: the part that decides each dose. The sensitivity adjustment, carbohydrates still being absorbed and the tuning of settings are taken as inputs, as in the original command-line tool.</li>
       <li><b>Trusted tools.</b> We rely on Lean's compiler and on the C compiler being correct.</li>
