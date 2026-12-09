@@ -94,7 +94,9 @@ theorem suggestedRate_bound {rate : JsNum} {p : Profile} {M r : Rat}
     exact ⟨rbR_nonneg _ hc0, rbR_mono _ hcM⟩
 
 /-- **H1 for setTempBasal.** A finite rate issued by `setTempBasal` is within
-    `[0, round_basal(maxSafeBasal)]`, unless it is the rate `rT` already had. -/
+    `[0, round_basal(maxSafeBasal)]`, unless it is the rate `rT` already had. When
+    `setTempBasal` keeps the running temp, it issues no rate, and this lemma says nothing
+    about the running temp's rate (FINDINGS F-26). -/
 theorem setTempBasal_rate_bound {rate dur : JsNum} {p : Profile} {rT : Result} {ct : Option CurrentTemp}
     {M r : Rat} (hM : getMaxSafeBasal p = .fin M) (hM0 : 0 ≤ M)
     (h : (setTempBasal rate dur p rT ct).rate = some (.fin r)) :

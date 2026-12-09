@@ -31,9 +31,9 @@ This repository contains:
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
 4. **Machine-checked proofs**: 310 theorems, no `sorry`, standard axioms only. They include
-   safety rules traced to FDA research on insulin pumps (never above the maximum rate, no
-   insulin when glucose is low, no extra insulin at the insulin-on-board limit, bad sensor
-   data never adds insulin), and 52 of oref0's unit tests generalized to every valid input.
+   safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
+   stays within the maximum rate, no insulin when glucose is low, no extra insulin at the
+   insulin-on-board limit, bad sensor data never adds insulin), and 52 of oref0's unit tests generalized to every valid input.
 5. **Ways to make oref0 even more robust**, each reproduced by running the original
    ([docs/FINDINGS.md](docs/FINDINGS.md)). Most are edge cases that need unusual input, which
    the apps around oref0 normally supply correctly, so they may have no effect in practice.

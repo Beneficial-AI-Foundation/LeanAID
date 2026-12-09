@@ -242,7 +242,11 @@ theorem maxSafeBasal_exists {p : Profile} (vp : ValidProfile p) :
     (`round_basal(maxSafeBasal)` can exceed `maxSafeBasal` by up to half a pump
     increment: see `rate_can_exceed_maxSafeBasal` and FINDINGS F-04. When
     `maxSafeBasal` is itself on the pump's increment grid, the bound is
-    `maxSafeBasal`: see `rate_le_maxSafeBasal_of_grid`.) -/
+    `maxSafeBasal`: see `rate_le_maxSafeBasal_of_grid`.)
+    The bound is stated through oref0's own `getMaxSafeBasal`, which computes this
+    formula; the theorem does not restate it (mutation M04, docs/MUTATION.md). It says
+    nothing about a NaN rate (FINDINGS F-06), nor about a running temp that oref0 leaves
+    in place when it issues no rate (FINDINGS F-26). -/
 theorem rate_le_roundBasal_maxSafeBasal {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
     (hp : inp.profile = some p) {M r : Rat} (hM : getMaxSafeBasal p = .fin M)
     (hr : (determineBasal inp).rate = some (.fin r)) :
