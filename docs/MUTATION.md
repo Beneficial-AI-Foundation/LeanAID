@@ -8,6 +8,9 @@ Theorem names are those of the run recorded in `docs/mutation.json`. Since then 
 were replaced by `cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`,
 `low_glucose_suspend_dur` and `missing_iob_full` (same or weaker hypotheses, stronger
 conclusions) and deleted; the table has not been re-run with them.
+M04 (row below) was a specification gap: H1 was stated through `getMaxSafeBasal`. The headline
+H1 is now `rate_le_maxSafeBasal_formula`, with R1's formula written out; with M04 applied by
+hand (2026-12-09), its lemma `getMaxSafeBasal_r1` no longer builds.
 
 Columns: **safety theorem broke**: the proof of a headline theorem (`scripts/headline.txt`)
 or of a general theorem lifted from oref0's tests (`Proofs/Lifted.lean`) failed.

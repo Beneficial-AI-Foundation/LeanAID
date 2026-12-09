@@ -141,6 +141,18 @@ theorem rate_le_maxSafeBasal_fixed {inp : DBInputs} (hv : ValidInputFixed inp) {
         rw [← hU]; exact rbR_nonneg _ (Rat.le_of_lt hcb0)
   · exact ⟨h0, hle⟩
 
+/-- **R1, R2 for the corrected version, with R1's formula.** When `max_basal`,
+    `max_daily_basal` and `current_basal` are numbers, every finite rate the corrected version
+    issues is between 0 and `min(max_basal, m₃ × max_daily_basal, m₄ × current_basal)`, written
+    out from the profile (`r1MaxSafe`), not taken from oref0's `getMaxSafeBasal`. -/
+theorem rate_le_maxSafeBasal_fixed_formula {inp : DBInputs} (hv : ValidInputFixed inp)
+    {p : Profile} (hp : inp.profile = some p) {mb mdb cb r : Rat}
+    (hmb : p.max_basal = some (.fin mb)) (hmdb : p.max_daily_basal = some (.fin mdb))
+    (hcb : p.current_basal = some (.fin cb))
+    (hr : (determineBasalFixed inp).rate = some (.fin r)) :
+    0 ≤ r ∧ r ≤ r1MaxSafe p mb mdb cb :=
+  rate_le_maxSafeBasal_fixed hv hp (getMaxSafeBasal_r1 hmb hmdb hcb) hr
+
 /-! ### R12: unreliable CGM data, now also undated -/
 
 /-- The profile whose `maxSafeBasal` the corrected version uses: `p`, or, when `maxSafeBasal`

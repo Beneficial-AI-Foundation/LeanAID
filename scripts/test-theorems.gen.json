@@ -28,7 +28,7 @@
   "status": "test assertions proved by evaluation; general theorem not proved (planned)"
  },
  "DB-18": {
-  "theorem": "rate_le_roundBasal_maxSafeBasal (DB_18_general)",
+  "theorem": "rate_le_maxSafeBasal_formula (DB_18_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_18_test)"
  },
  "DB-19": {
@@ -128,19 +128,19 @@
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_64_test)"
  },
  "DB-65": {
-  "theorem": "rate_le_roundBasal_maxSafeBasal (DB_65_general)",
+  "theorem": "rate_le_maxSafeBasal_formula (DB_65_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_65_test)"
  },
  "DB-66": {
-  "theorem": "rate_le_roundBasal_maxSafeBasal (DB_66_general)",
+  "theorem": "rate_le_maxSafeBasal_formula (DB_66_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_66_test)"
  },
  "DB-67": {
-  "theorem": "rate_le_roundBasal_maxSafeBasal (DB_67_general)",
+  "theorem": "rate_le_maxSafeBasal_formula (DB_67_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_67_test)"
  },
  "DB-68": {
-  "theorem": "rate_le_roundBasal_maxSafeBasal (DB_68_general)",
+  "theorem": "rate_le_maxSafeBasal_formula (DB_68_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_68_test)"
  },
  "DB-69": {

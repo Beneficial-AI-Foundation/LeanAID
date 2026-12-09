@@ -235,7 +235,8 @@ theorem maxSafeBasal_exists {p : Profile} (vp : ValidProfile p) :
 
 /-! ### H1: the temp basal ceiling -/
 
-/-- **H1 (R1, R2).** For valid input, every finite temp basal rate that
+/-- **H1 (R1, R2), stated through `getMaxSafeBasal`.** The headline form, with R1's formula
+    written out, is `rate_le_maxSafeBasal_formula` below. For valid input, every finite temp basal rate that
     `determine_basal` issues is between 0 and `round_basal(maxSafeBasal)`, where
     `maxSafeBasal = min(max_basal, max_daily_safety_multiplier × max_daily_basal,
     current_basal_safety_multiplier × current_basal)`.
@@ -243,8 +244,8 @@ theorem maxSafeBasal_exists {p : Profile} (vp : ValidProfile p) :
     increment: see `rate_can_exceed_maxSafeBasal` and FINDINGS F-04. When
     `maxSafeBasal` is itself on the pump's increment grid, the bound is
     `maxSafeBasal`: see `rate_le_maxSafeBasal_of_grid`.)
-    The bound is stated through oref0's own `getMaxSafeBasal`, which computes this
-    formula; the theorem does not restate it (mutation M04, docs/MUTATION.md). It says
+    The bound is stated through oref0's own `getMaxSafeBasal`; `getMaxSafeBasal_r1` proves
+    that it computes this formula. It says
     nothing about a NaN rate (FINDINGS F-06), nor about a running temp that oref0 leaves
     in place when it issues no rate (FINDINGS F-26, F-27). -/
 theorem rate_le_roundBasal_maxSafeBasal {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
@@ -281,6 +282,50 @@ theorem rate_le_roundBasal_maxSafeBasal {inp : DBInputs} (hv : ValidInput inp) {
     rcases dbDose_rateOk H r hr with h | h
     · simp at h
     · simpa [hpp] using h
+
+/-- A safety multiplier as R1 states it: the profile's number, or the default when it is
+    missing or not a number (basal-set-temp.js lines 12-13; a 0 is kept). -/
+def r1Mult (m : Option JsNum) (d : Rat) : Rat :=
+  match m with
+  | some (.fin x) => x
+  | _ => d
+
+/-- R1's `maxSafeBasal`, written from the profile fields:
+    `min(max_basal, m₃ × max_daily_basal, m₄ × current_basal)`, with the multipliers
+    defaulting to 3 and 4. The two products are rounded to doubles (`rd`), as JavaScript
+    computes them. -/
+def r1MaxSafe (p : Profile) (mb mdb cb : Rat) : Rat :=
+  let m2 := fun x y : Rat => if x ≤ y then x else y
+  m2 (m2 mb (Binary64.rd (r1Mult p.max_daily_safety_multiplier 3 * mdb)))
+     (Binary64.rd (r1Mult p.current_basal_safety_multiplier 4 * cb))
+
+/-- oref0's `getMaxSafeBasal` computes R1's formula. -/
+theorem getMaxSafeBasal_r1 {p : Profile} {mb mdb cb : Rat}
+    (hmb : p.max_basal = some (.fin mb)) (hmdb : p.max_daily_basal = some (.fin mdb))
+    (hcb : p.current_basal = some (.fin cb)) :
+    getMaxSafeBasal p = .fin (r1MaxSafe p mb mdb cb) := by
+  have hmo : ∀ (m : Option JsNum) (d : Rat), multiplierOr m d = .fin (r1Mult m d) := by
+    intro m d; rcases m with _ | (_ | x) <;> rfl
+  unfold getMaxSafeBasal r1MaxSafe
+  rw [hmb, hmdb, hcb, hmo, hmo]
+  simp only [Option.js_some, JsNum.fin_mul, JsNum.min3_fin, JsNum.min_fin]
+
+/-- **H1 (R1, R2), with R1's formula.** For valid input, every finite temp basal rate that
+    `determine_basal` issues is between 0 and `round_basal(maxSafeBasal)`, where
+    `maxSafeBasal = min(max_basal, m₃ × max_daily_basal, m₄ × current_basal)` is written
+    out from the profile (`r1MaxSafe`; multipliers default to 3 and 4, products rounded to
+    doubles as in JavaScript), not taken from oref0's `getMaxSafeBasal`. So a wrong formula
+    in `getMaxSafeBasal` (mutation M04) would break this theorem. Valid input gives numbers
+    for the three fields (V2, V3). `round_basal(maxSafeBasal)` can exceed `maxSafeBasal` by
+    half a pump step (F-04, `rate_can_exceed_maxSafeBasal`). Not covered: a NaN rate (F-06),
+    and a running temp that oref0 leaves in place when it issues no rate (F-26, F-27). -/
+theorem rate_le_maxSafeBasal_formula {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
+    (hp : inp.profile = some p) {mb mdb cb r : Rat}
+    (hmb : p.max_basal = some (.fin mb)) (hmdb : p.max_daily_basal = some (.fin mdb))
+    (hcb : p.current_basal = some (.fin cb))
+    (hr : (determineBasal inp).rate = some (.fin r)) :
+    0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  rate_le_roundBasal_maxSafeBasal hv hp (getMaxSafeBasal_r1 hmb hmdb hcb) hr
 
 /-- When `maxSafeBasal` is on the pump's increment grid (`round_basal` leaves it
     unchanged), every finite issued rate is at most `maxSafeBasal` (R1 as stated). -/

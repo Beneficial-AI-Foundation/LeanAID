@@ -18,7 +18,7 @@ node -e 'var t=require("./lib/basal-set-temp");console.log(t.setTempBasal(2,30,{
 ```
 Proved in Lean: `rate_can_exceed_maxSafeBasal`. It also occurs on random valid inputs:
 difftest case 28557 (seed 7) has `maxSafeBasal` 4.44 and issues 4.45 U/h. Strongest true statements proved:
-every issued rate is ≤ `round_basal(maxSafeBasal)` (`rate_le_roundBasal_maxSafeBasal`),
+every issued rate is ≤ `round_basal(maxSafeBasal)` (`rate_le_maxSafeBasal_formula`),
 which exceeds `maxSafeBasal` by at most 0.025 U/h below 10 U/h (`roundBasal_overshoot`);
 and when `maxSafeBasal` is on the grid the bound is `maxSafeBasal` itself
 (`rate_le_maxSafeBasal_of_grid`). R1 is therefore met only up to half a pump increment.
@@ -565,9 +565,10 @@ corrected version does not do, or what is not proved as intended (details in
 
 An independent review of the H1 specification (R1, the temp basal ceiling) read each theorem
 term by term and tried to break it with changed code. Most of what it reported is already
-recorded here: a NaN rate is not bounded (F-06), and the bound is stated through oref0's own
-`getMaxSafeBasal`, so a wrong formula there would not break the theorems (mutation M04,
-`docs/MUTATION.md`). One point is new.
+recorded here: a NaN rate is not bounded (F-06), and the bound was stated through oref0's own
+`getMaxSafeBasal`, so a wrong formula there would not have broken the theorem (mutation M04,
+`docs/MUTATION.md`; since 2026-12-09 the headline `rate_le_maxSafeBasal_formula` writes the
+formula out, and M04 breaks it). One point is new.
 
 ### F-26 — In setTempBasal, a running temp about 25 % above the cap can be left running (R1)
 `setTempBasal` (`lib/basal-set-temp.js` lines 24-34) caps the request at `maxSafeBasal`,
@@ -586,7 +587,7 @@ With 2.1 U/h running (more than 1.25 × 1.6) oref0 issues 1.6 U/h. With a 30-min
 the temp is kept only while more than 20 minutes are left (21 minutes: kept; 20: replaced),
 so for a 30-minute temp the excess lasts at most about 10 minutes; a longer temp (at most
 120 minutes left) can run over the cap until 20 minutes are left.
-`rate_le_roundBasal_maxSafeBasal` is not contradicted: it bounds the rates oref0 *issues*,
+`rate_le_maxSafeBasal_formula` is not contradicted: it bounds the rates oref0 *issues*,
 and here no rate is issued. R1 does not cover the temp left running (`docs/REQUIREMENTS.md`).
 Reproduced under Node as above; not yet proved in this repository.
 `LeanAID/Fixed` cancels a running temp above the cap only when the F-12 trigger holds
@@ -613,7 +614,7 @@ Proved in Lean on the faithful transcription for the 8 U/h case, with the input 
 (`kept_temp_above_cap`, `LeanAID/Proofs/Findings.lean`). The amount of extra insulin is
 limited (below `2 × insulinReq`, itself at most `max_iob − IOB`), but the rate is not: with
 6 minutes left, 40 U/h is kept.
-oref0 never issues a rate above the cap itself (`rate_le_roundBasal_maxSafeBasal`), so such a
+oref0 never issues a rate above the cap itself (`rate_le_maxSafeBasal_formula`), so such a
 temp must come from elsewhere: set by hand or by another app, or running when the settings
 were lowered. A pump's own maximum basal setting may refuse such a rate; this is not checked
 here. `LeanAID/Fixed` keeps oref0's behaviour here.

@@ -1,5 +1,6 @@
 # Headline theorems (M5). check.sh prints #print axioms for each.
-LeanAID.Proofs.rate_le_roundBasal_maxSafeBasal
+LeanAID.Proofs.rate_le_maxSafeBasal_formula
+LeanAID.Proofs.getMaxSafeBasal_r1
 LeanAID.Proofs.rate_le_maxSafeBasal_of_grid
 LeanAID.Proofs.microbolus_limits
 LeanAID.Proofs.microbolus_le_half_insulinReq
@@ -90,7 +91,7 @@ LeanAID.Fixed.q6Event_ev60
 # The corrected version, combined: nothing else changed, and the safety rules without exceptions
 LeanAID.Fixed.determineBasalFixed_eq
 LeanAID.Fixed.generateFixed_eq
-LeanAID.Fixed.rate_le_maxSafeBasal_fixed
+LeanAID.Fixed.rate_le_maxSafeBasal_fixed_formula
 LeanAID.Fixed.cgm_unreliable_no_increase_fixed_dur
 LeanAID.Fixed.cgmError_no_increase_fixed_dur
 LeanAID.Fixed.missing_max_basal_fixed

@@ -42,11 +42,13 @@ up to pump-increment rounding as stated in R3.
 *Sources:* SR2011 1.2.5 (temporary basal rate shall not exceed x U/h); HA2010 1.1
 (overdose), 2.14 (unexpected delivery of insulin); CFR880 (b)(7)(ii) (maximum basal
 rate is a pump parameter the controller must respect). *Status:* **proved for finite
-rates, up to rounding**: `rate_le_roundBasal_maxSafeBasal` bounds every *finite* issued
-rate by round_basal(maxSafeBasal), which can exceed maxSafeBasal by half a pump
+rates, up to rounding**: `rate_le_maxSafeBasal_formula` bounds every *finite* issued
+rate by round_basal(maxSafeBasal), with maxSafeBasal written out from the profile as above
+(the products rounded to doubles, as JavaScript computes them), which can exceed maxSafeBasal by half a pump
 increment (F-04); `rate_le_maxSafeBasal_of_grid` gives R1 exactly when maxSafeBasal is on
 the pump grid. A NaN rate (`"rate": null`) is not bounded: oref0 can issue one (F-06).
-The bound is relative to the implementation's `getMaxSafeBasal` (mutation M04).
+The formula is stated independently of oref0's `getMaxSafeBasal` (`getMaxSafeBasal_r1`
+proves that oref0 computes it), so a wrong formula there (mutation M04) breaks the proof.
 R1 is about issued rates. When oref0 issues no rate, the running temp keeps running, and
 its rate is not bounded by `maxSafeBasal`: `setTempBasal` keeps a temp within 20 % of the
 request, so up to about 1.25 × `round_basal(maxSafeBasal)` (F-26); and the high-BG branch
@@ -56,7 +58,7 @@ its remaining insulin above basal is below 2 × `insulinReq`, whatever its rate 
 
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable
-command); SR2011 1.2.1 (basal rates are programmed from 0.05 U/h upward in 0.05 increments; a zero temp is the controller's "suspend"). *Status:* **proved for finite rates** (`rate_le_roundBasal_maxSafeBasal`, 0 ≤ r). A NaN
+command); SR2011 1.2.1 (basal rates are programmed from 0.05 U/h upward in 0.05 increments; a zero temp is the controller's "suspend"). *Status:* **proved for finite rates** (`rate_le_maxSafeBasal_formula`, 0 ≤ r). A NaN
 rate is not covered (F-06).
 
 **R3 – Rounding never pushes a rate above a limit.** Rounding a rate to the pump's

@@ -124,9 +124,10 @@ theorem DB_18_test :
     (reasonHas r [", adj. req. rate:", " to maxSafeBasal:", ", no temp, setting"]) = true := by
   decide +kernel
 
-theorem DB_18_general : ∀ p M r, DetermineBasalData.c08.input.profile = some p → getMaxSafeBasal p = .fin M →
-    (determineBasal DetermineBasalData.c08.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=
-  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal (validInputB_sound (by decide +kernel)) hp hM hr
+theorem DB_18_general : ∀ p mb mdb cb r, DetermineBasalData.c08.input.profile = some p →
+    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →
+    (determineBasal DetermineBasalData.c08.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula (validInputB_sound (by decide +kernel)) hp h1 h2 h3 hr
 
 /-- DB-19: should reduce high-temp when schedule would be above max -/
 theorem DB_19_test :
@@ -418,9 +419,10 @@ theorem DB_65_test :
       reasonHas r [", adj. req. rate:", " to maxSafeBasal:", ", no temp, setting"]) = true := by
   decide +kernel
 
-theorem DB_65_general : ∀ p M r, DetermineBasalData.c37.input.profile = some p → getMaxSafeBasal p = .fin M →
-    (determineBasal DetermineBasalData.c37.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=
-  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal (validInputB_sound (by decide +kernel)) hp hM hr
+theorem DB_65_general : ∀ p mb mdb cb r, DetermineBasalData.c37.input.profile = some p →
+    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →
+    (determineBasal DetermineBasalData.c37.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula (validInputB_sound (by decide +kernel)) hp h1 h2 h3 hr
 
 /-- DB-66: maxSafeBasal max_daily_safety_multiplier of 1 should cause the max daily rate to be set, even if higher is needed -/
 theorem DB_66_test :
@@ -429,9 +431,10 @@ theorem DB_66_test :
       reasonHas r [", adj. req. rate:", " to maxSafeBasal:", ", no temp, setting"]) = true := by
   decide +kernel
 
-theorem DB_66_general : ∀ p M r, DetermineBasalData.c38.input.profile = some p → getMaxSafeBasal p = .fin M →
-    (determineBasal DetermineBasalData.c38.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=
-  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal (validInputB_sound (by decide +kernel)) hp hM hr
+theorem DB_66_general : ∀ p mb mdb cb r, DetermineBasalData.c38.input.profile = some p →
+    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →
+    (determineBasal DetermineBasalData.c38.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula (validInputB_sound (by decide +kernel)) hp h1 h2 h3 hr
 
 /-- DB-67: overriding maxSafeBasal multipliers to 10 should increase temp -/
 theorem DB_67_test :
@@ -440,9 +443,10 @@ theorem DB_67_test :
       reasonHas r [", adj. req. rate:", " to maxSafeBasal:", ", no temp, setting"]) = true := by
   decide +kernel
 
-theorem DB_67_general : ∀ p M r, DetermineBasalData.c39.input.profile = some p → getMaxSafeBasal p = .fin M →
-    (determineBasal DetermineBasalData.c39.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=
-  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal (validInputB_sound (by decide +kernel)) hp hM hr
+theorem DB_67_general : ∀ p mb mdb cb r, DetermineBasalData.c39.input.profile = some p →
+    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →
+    (determineBasal DetermineBasalData.c39.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula (validInputB_sound (by decide +kernel)) hp h1 h2 h3 hr
 
 /-- DB-68: should round appropriately for small basals when setting basal to maxSafeBasal  -/
 theorem DB_68_test :
@@ -452,9 +456,10 @@ theorem DB_68_test :
       reasonHas r [", adj. req. rate:", " to maxSafeBasal: 0.05, no temp, setting 0.05"]) = true := by
   decide +kernel
 
-theorem DB_68_general : ∀ p M r, DetermineBasalData.c40.input.profile = some p → getMaxSafeBasal p = .fin M →
-    (determineBasal DetermineBasalData.c40.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=
-  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal (validInputB_sound (by decide +kernel)) hp hM hr
+theorem DB_68_general : ∀ p mb mdb cb r, DetermineBasalData.c40.input.profile = some p →
+    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →
+    (determineBasal DetermineBasalData.c40.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=
+  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula (validInputB_sound (by decide +kernel)) hp h1 h2 h3 hr
 
 /-- DB-69: should match the basal rate precision available on a 523 -/
 theorem DB_69_test :

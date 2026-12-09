@@ -47,10 +47,11 @@ function instance(id, cn) {
   var P = '(okOf (by decide +kernel))';
   switch (id) {
     case 'DB-18': case 'DB-65': case 'DB-66': case 'DB-67': case 'DB-68':
-      return ['rate_le_roundBasal_maxSafeBasal',
-        'theorem ' + nm(id) + '_general : ∀ p M r, ' + I + '.profile = some p → getMaxSafeBasal p = .fin M →\n' +
-        '    (determineBasal ' + I + ').rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=\n' +
-        '  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal ' + V + ' hp hM hr'];
+      return ['rate_le_maxSafeBasal_formula',
+        'theorem ' + nm(id) + '_general : ∀ p mb mdb cb r, ' + I + '.profile = some p →\n' +
+        '    p.max_basal = some (.fin mb) → p.max_daily_basal = some (.fin mdb) → p.current_basal = some (.fin cb) →\n' +
+        '    (determineBasal ' + I + ').rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR (r1MaxSafe p mb mdb cb) p.model :=\n' +
+        '  fun _ _ _ _ _ hp h1 h2 h3 hr => rate_le_maxSafeBasal_formula ' + V + ' hp h1 h2 h3 hr'];
     case 'DB-23': case 'DB-24': case 'DB-25':
       return ['low_glucose_suspend_dur',
         'theorem ' + nm(id) + '_general : (determineBasal ' + I + ').units = none ∧\n' +
