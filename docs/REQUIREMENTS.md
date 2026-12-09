@@ -278,7 +278,8 @@ produces the same decision as oref0. *Sources:* CFR862 (b)(2)(iii) (controls
 validated in the final design). *Status:* tested, not proved: 148/148 oref0 test calls
 (conformance), 100,000 random inputs with identical output (seed 7; about 9 % of them
 violate V5, because the generator's repair of V5 does not cover every case), and 220,608
-virtual-patient decisions.
+virtual-patient decisions. None of these inputs has a `null` or wrongly typed value, where
+`aid-lean` and oref0 can differ (DESIGN D4; `--safe` refuses such input).
 
 ## G. Out of scope
 

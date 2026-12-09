@@ -150,4 +150,78 @@ def entryOf (j : Json) (tz : Int) : Glucose.Entry :=
     displayTimeMs := (str j "display_time").bind fun s => (dateParse s tz).map (.fin ·),
     dateStringMs := (str j "dateString").bind fun s => (dateParse s tz).map (.fin ·) }
 
+/-! ### Type check for `--safe` (docs/DESIGN.md, D4)
+
+The readers above read `null` and any value of an unexpected JSON type as missing.
+JavaScript does not: `null` is 0 in arithmetic, a numeric string is converted to a number,
+and any non-empty string is truthy. On such inputs aid-lean and oref0 can differ (for
+example `maxSMBBasalMinutes: null` gives oref0 a microbolus limit of 0). `typeIssues`
+lists the fields read by the model whose value is present but not of the expected type;
+`--safe` refuses the input if there is any. -/
+
+/-- The expected JSON type of a field the model reads. -/
+inductive Kind | num | bool | str | time
+
+def kindOk : Kind → Json → Bool
+  | .num, .num _ => true
+  | .bool, .bool _ => true
+  | .str, .str _ => true
+  | .time, .num _ => true
+  | .time, .str _ => true
+  | _, _ => false
+
+/-- `what.key` for every field of `j` in `keys` that is present with an unexpected type. -/
+def typeIssuesIn (what : String) (j : Json) (keys : List (String × Kind)) : List String :=
+  keys.filterMap fun (k, kd) =>
+    match field j k with
+    | none => none
+    | some v => if kindOk kd v then none else some s!"{what}.{k}"
+
+def profileKeys : List (String × Kind) :=
+  (["current_basal", "min_bg", "max_bg", "enableSMB_high_bg_target", "max_iob", "half_basal_exercise_target",
+    "autosens_max", "noisyCGMTargetMultiplier", "maxRaw", "sens", "carb_ratio", "remainingCarbsCap",
+    "remainingCarbsFraction", "maxDelta_bg_threshold", "carbsReqThreshold", "maxSMBBasalMinutes",
+    "maxUAMSMBBasalMinutes", "bolus_increment", "SMBInterval", "max_basal", "max_daily_basal",
+    "max_daily_safety_multiplier", "current_basal_safety_multiplier", "dia", "insulinPeakTime"].map (·, Kind.num)) ++
+  (["exercise_mode", "high_temptarget_raises_sensitivity", "low_temptarget_lowers_sensitivity", "temptargetSet",
+    "sensitivity_raises_target", "resistance_lowers_target", "allowSMB_with_high_temptarget", "A52_risk_enable",
+    "enableSMB_always", "enableSMB_with_COB", "enableSMB_after_carbs", "enableSMB_with_temptarget",
+    "enableSMB_high_bg", "enableUAM", "skip_neutral_temps", "useCustomPeakTime", "suspend_zeros_iob"].map (·, Kind.bool)) ++
+  (["model", "out_units", "curve"].map (·, Kind.str))
+
+def currentTempKeys : List (String × Kind) := [("duration", .num), ("rate", .num), ("temp", .str)]
+
+def mealKeys : List (String × Kind) :=
+  (["carbs", "mealCOB", "bwCarbs", "slopeFromMaxDeviation", "slopeFromMinDeviation", "lastCarbTime"].map (·, Kind.num)) ++
+  [("bwFound", .bool), ("reason", .str)]
+
+def entryKeys : List (String × Kind) :=
+  (["glucose", "sgv", "noise", "date"].map (·, Kind.num)) ++
+  (["type", "device", "display_time", "dateString"].map (·, Kind.str))
+
+def iobTickIssues (what : String) (j : Json) : List String :=
+  typeIssuesIn what j [("iob", .num), ("activity", .num), ("lastBolusTime", .time)] ++
+  (match field j "iobWithZeroTemp" with
+   | none => []
+   | some z@(.obj _) => typeIssuesIn s!"{what}.iobWithZeroTemp" z [("activity", .num)]
+   | some _ => [s!"{what}.iobWithZeroTemp"]) ++
+  (match field j "lastTemp" with
+   | none => []
+   | some lt@(.obj _) => typeIssuesIn s!"{what}.lastTemp" lt [("date", .time), ("rate", .num), ("duration", .num)]
+   | some _ => [s!"{what}.lastTemp"])
+
+/-- Fields of the inputs that the model reads but whose JSON value is `null` or of an
+    unexpected type. Empty when every field read has the type the model expects. -/
+def typeIssues (iob currenttemp glucose profile : Json) (autosens meal : Option Json) : List String :=
+  (match iob with
+   | .arr a => (a.toList.zipIdx.map fun (t, i) => iobTickIssues s!"iob[{i}]" t).flatten
+   | t => iobTickIssues "iob" t) ++
+  typeIssuesIn "currenttemp" currenttemp currentTempKeys ++
+  (match glucose with
+   | .arr a => (a.toList.zipIdx.map fun (e, i) => typeIssuesIn s!"glucose[{i}]" e entryKeys).flatten
+   | _ => []) ++
+  typeIssuesIn "profile" profile profileKeys ++
+  (match autosens with | some j => typeIssuesIn "autosens" j [("ratio", .num)] | none => []) ++
+  (match meal with | some j => typeIssuesIn "meal" j mealKeys | none => [])
+
 end App

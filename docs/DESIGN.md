@@ -80,7 +80,7 @@ propagate it, and `!==` distinguishes `undefined` from `NaN`; all of this is mod
 | D1 | `x / 0` is `NaN` here, `±Infinity` in JavaScript | **not** only outside the valid domain: a valid profile with meal data whose `lastCarbTime` is 2 h after the decision time divides by zero in the COB prediction, and aid-lean's `predBGs` and reason then differ from oref0's (FINDINGS F-17; the rate agreed in the one case found) |
 | D2 | overflow to `±Infinity` is not modelled (values above ≈1.8·10³⁰⁸ keep growing) | none: oref0's values on valid input are far below |
 | D3 | `-0` is not modelled | unobservable in outputs (`-0` prints as `0`) |
-| D4 | JSON `null` is read as `undefined` | in JavaScript `null` is 0 in arithmetic; only matters for invalid input |
+| D4 | JSON `null`, and any value of an unexpected JSON type, is read as `undefined` | **not** only for invalid input: `validInputB` runs after this conversion and cannot see it. JavaScript reads `null` as 0 in arithmetic, converts numeric strings, and treats any non-empty string as truthy. Examples on the test profile (BG 250 rising, SMB on): `maxSMBBasalMinutes: null` gives oref0 no microbolus and aid-lean 0.5 U; `"90"` gives oref0 1.4 U and aid-lean 0.5 U; `noisyCGMTargetMultiplier: null` with noise 2 at BG 45 gives oref0 a zero temp and aid-lean F-29's NaN rate; `"enableSMB_always": "false"` is true in oref0 and false in aid-lean. The random tests (R23) never produce such values. `--safe` refuses them (below) |
 | D5 | `Math.exp` | ECMAScript leaves `Math.exp` implementation-approximated, and V8's is not correctly rounded. Ours computes `exp` to within 10⁻³⁵ (relative) of the true value (`Core/Exp.lean`, argued, not proved) and rounds that to the nearest double, so it is the correctly rounded result except within 10⁻³⁵ of a rounding midpoint. **Tolerance:** if V8's result is within 1 ulp of the true value (the documented accuracy of the fdlibm algorithm it uses; we did not verify V8's source), the two differ by at most 1 ulp of `exp(x)`. oref0 only uses `exp` in the exponential insulin curves and rounds IOB and activity to 3–4 decimals, so a 1-ulp difference shows only if it moves a value across a rounding tie. Observed: no difference in 148 test calls and 100,000 differential cases |
 | D6 | (removed) printing: was 16 significant digits; now ECMAScript's shortest round-trip form | — |
 | D7 | local time uses a fixed UTC offset | daylight-saving transitions inside one IOB window are not modelled |
@@ -170,6 +170,7 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 
 | check | rejects | why |
 |---|---|---|
+| `typeIssues` (`App/Json.lean`) | a field the model reads (listed beside the readers) whose value is `null` or of another JSON type than the reader expects, e.g. `"maxSMBBasalMinutes": null` or `"enableSMB_always": "false"` | D4: oref0 reads these differently from aid-lean, in either direction |
 | `validInputB inp = false` | a profile violating V0–V8 or V10 (e.g. missing or non-numeric `current_basal`, `max_basal`, `max_daily_basal`, `max_iob`, `sens`; `max_basal` or `max_daily_basal` below `current_basal`; `max_basal` above 2^30; a safety multiplier below 1; `autosens_max` with more than two decimals or with `current_basal × autosens_max > maxSafeBasal`; a non-positive `bolus_increment`), or autosens data violating V9 (non-numeric or non-positive ratio, or `current_basal × ratio > maxSafeBasal`) | outside the domain of the safety theorems; F-12 (without `max_basal` the clamp does not apply) |
 | meal data with truthy `carbs` and no numeric `lastCarbTime` | carbs without a carb time | F-06 (NaN rate) |
 | the glucose status has no finite `date` | CGM entries without `date`, `display_time` or `dateString` (or unparsable ones) | F-11 (staleness check skipped; maximum rate on an old reading) |
@@ -179,5 +180,5 @@ It does **not** reject: stale, noisy, flat or error-coded readings (oref0 handle
 and H5a proves the result does not increase insulin); IOB data, current temp or meal data
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
 possible in ways not listed above); a wrong clock. `--safe` is part of the unverified
-shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other three
+shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other four
 checks are not proved.

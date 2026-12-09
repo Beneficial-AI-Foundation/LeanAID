@@ -18,7 +18,8 @@
 
   `determine-basal` mirrors `bin/oref0-determine-basal.js`: the suggestion as JSON on
   stdout, or the error on stderr. `--safe` (not in oref0) first checks that the input
-  is valid in the sense of the safety theorems (`LeanAID.validInputB`) and that meal
+  has no `null` or wrongly typed value in a field the model reads (docs/DESIGN.md, D4), that
+  it is valid in the sense of the safety theorems (`LeanAID.validInputB`) and that meal
   data with carbs has a `lastCarbTime` (FINDINGS F-06) and that meal data with COB has
   positive carbs (F-23; this check is not in oref0), and refuses otherwise
   (exit code 2). This shell is not verified.
@@ -138,10 +139,17 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
       microBolusAllowed := microbolus, reservoir_data := reservoir,
       clock := { now, tzOffsetMin := tz, tzName } }
   if o.safe then
-    -- docs/DESIGN.md, "What `--safe` rejects": (1) profile/autosens outside V0-V10,
+    -- docs/DESIGN.md, "What `--safe` rejects": (0) a field the model reads that is `null` or
+    -- of an unexpected JSON type (D4), (1) profile/autosens outside V0-V10,
     -- (2) carbs without lastCarbTime (F-06), (3) a glucose reading without a finite date (F-11),
     -- (4) COB without positive carbs (F-23)
+    let optJson (f : Option String) : IO (Option Json) := match f with
+      | none => pure none
+      | some f => do try pure (some (← readJson f)) catch _ => pure none
+    let typeBad := typeIssues ioj ctj glj prj (← optJson autosensFile) (← optJson mealFile)
     let reasons : List String :=
+      (if typeBad.isEmpty then [] else
+        [s!"null or wrongly typed values, which JavaScript reads differently (D4): {", ".intercalate typeBad}"]) ++
       (if validInputB inp then [] else ["profile or autosens outside the valid domain (V0-V10)"]) ++
       (if !meal.carbs.truthyN || (match meal.lastCarbTime with | some (.fin _) => true | _ => false) then []
        else ["meal data has carbs but no numeric lastCarbTime (F-06)"]) ++

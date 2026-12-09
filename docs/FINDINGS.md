@@ -649,7 +649,8 @@ Found while writing out the threshold for F-28 (2026-12-09). With `noise ≥ 2` 
 which is a CGM error), oref0 multiplies the targets by
 `Math.max(1.1, profile.noisyCGMTargetMultiplier)` (lines 313-326). If the profile has no such
 setting, this is `NaN`, so `min_bg` and `threshold` are `NaN`, `bg < threshold` is false, and
-the suspend never fires. oref0's profile generator sets 1.3 by default
+the suspend never fires. (A JSON `null` is different: oref0 reads it as 0, so 1.1 applies and
+it suspends; aid-lean reads it as missing, DESIGN D4.) oref0's profile generator sets 1.3 by default
 (`lib/profile/index.js` line 67), so this needs a profile from elsewhere. Test profile, BG 45
 flat, noise 2:
 ```

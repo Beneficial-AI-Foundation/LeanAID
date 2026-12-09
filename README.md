@@ -18,7 +18,9 @@ This repository contains:
    JavaScript's NaN behaviour. The core uses no `Float`.
 2. **A native executable, `aid-lean`**, compiled from the same Lean code through Lean's C
    backend. `aid-lean determine-basal` takes the same files and prints the same JSON as
-   `oref0-determine-basal`, so it can replace it.
+   `oref0-determine-basal`, so the two can be run side by side. Values of an unexpected JSON
+   type, such as `null` or a number written as a string, are read as missing, unlike in
+   JavaScript, so on those inputs the two can differ ([docs/DESIGN.md](docs/DESIGN.md), D4).
 3. **Tests against the original**, on the same inputs:
    - oref0's own test cases: 148 of 148 identical;
    - 100,000 random dose decisions: 100,000 identical, output byte for byte;
@@ -104,10 +106,10 @@ One decision, as `oref0-determine-basal`:
   --auto-sens autosens.json --meal meal.json [--microbolus] [--currentTime T] [--safe]
 ```
 
-`--safe` refuses inputs with an undated glucose reading, a missing maximum-basal setting or
-carbs without a meal time (also with `--fixed`, although the corrected version handles the
-first two). Without it, `aid-lean` decides exactly as oref0 does, findings
-included.
+`--safe` refuses inputs with an undated glucose reading, a missing maximum-basal setting,
+carbs without a meal time, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
+first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
+wrongly typed values (D4).
 
 ## The corrected version (`--fixed`)
 
