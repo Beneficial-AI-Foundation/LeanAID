@@ -13,6 +13,8 @@ LeanAID.Proofs.thresholdOf_fin
 LeanAID.Proofs.low_min_bg_doses_at_45
 LeanAID.Proofs.resistance_lowers_threshold
 LeanAID.Proofs.noisy_no_multiplier_no_suspend
+LeanAID.Proofs.history_mismatch_cancels_at_45
+LeanAID.Proofs.missing_activity_keeps_temp_at_45
 LeanAID.Proofs.iob_at_max_formula
 LeanAID.Proofs.adjustedBasal_r11
 LeanAID.Proofs.cgmError_no_increase_dur

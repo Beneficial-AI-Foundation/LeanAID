@@ -119,7 +119,8 @@ Each fix is the smallest change that removes the problem, in its own file in
 `LeanAID/Fixed`, calling `Core` for everything else. For each fix the task asked for three
 theorems:
 
-- **a trigger**: a decidable condition saying exactly when the fix changes anything;
+- **a trigger**: a decidable condition outside which the fix changes nothing (it may also
+  hold where nothing changes);
 - **nothing else changed**: without the trigger, the corrected result is oref0's, for every
   input;
 - **the fix works**: with the trigger, the result is safe.

@@ -23,6 +23,10 @@ var ab = inv.filter(function (t) { var c = (cls[t.id] || {}).class; return c ===
 var lifted = ab.filter(function (t) { return /^proved|general theorem proved|general lemma proved/.test((thm[t.id] || {}).status || ''); });
 tests.classAB = ab.length;
 tests.liftedToGeneralTheorems = lifted.length;
+// lifted tests whose general theorem only says which of oref0's actions is taken
+// (dbDose_neutral, setTempBasal_rate_cases); the exact numbers are checked by evaluation
+tests.liftedActionOnly = lifted.filter(function (t) { return /^(dbDose_neutral|setTempBasal_rate_cases)\b/.test((thm[t.id] || {}).theorem || ''); }).length;
+tests.liftedRule = tests.liftedToGeneralTheorems - tests.liftedActionOnly;
 tests.notLifted = ab.filter(function (t) { return lifted.indexOf(t) < 0; }).map(function (t) { return t.id; });
 
 // theorems in LeanAID/Proofs

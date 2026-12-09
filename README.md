@@ -30,10 +30,12 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs**: 351 theorems, no `sorry`, standard axioms only. They include
+4. **Machine-checked proofs**: 353 theorems, no `sorry`, standard axioms only. They include
    safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
    stays within the maximum rate, no insulin when glucose is below oref0's low threshold, no extra boluses and no
-   rate set above the normal rate at the insulin-on-board limit, bad sensor data never adds insulin), and 52 of oref0's unit tests generalized to every valid input.
+   rate set above the sensitivity-adjusted normal rate at the insulin-on-board limit, bad sensor data never adds insulin),
+   each with the conditions and exceptions listed in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and 52 of oref0's
+   unit tests generalized: 40 to a general rule, 12 to the action oref0 takes.
 5. **Ways to make oref0 even more robust**, each reproduced by running the original
    ([docs/FINDINGS.md](docs/FINDINGS.md)). Most are edge cases that need unusual input, which
    the apps around oref0 normally supply correctly, so they may have no effect in practice.

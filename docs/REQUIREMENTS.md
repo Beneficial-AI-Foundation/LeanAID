@@ -72,8 +72,10 @@ the counterexample (FINDINGS) and prove the strongest true bound.
 
 **R4 – Temp basal duration.** Every issued duration is 0 (cancel) or between 30 and 120
 minutes. *Sources:* SR2011 1.2.5 (duration of a temporary basal shall not exceed y
-hours). *Status:* not proved (planned). Durations can be NaN for inputs inside V0–V10
-with inconsistent meal data (F-06).
+hours). *Status:* **proved for finite durations** (`issued_temp_ok`,
+`LeanAID/Time/Duration.lean`): for valid input every finite duration is 0 or in [30, 120],
+and a finite rate with a duration other than 0 or 30 is 0. Durations can be NaN for inputs
+inside V0–V10 (F-23).
 
 **R5 – Microbolus limits.** For valid input, an issued microbolus (`units`) is positive,
 at most `maxBolus` (oref0's `maxSMBBasalMinutes` / `maxUAMSMBBasalMinutes` worth of
@@ -130,10 +132,12 @@ oref0 sends 1.65 U/h at 45 mg/dL).
 `noisyCGMTargetMultiplier` is a number, then at any reading below 54 mg/dL that is not
 rising (`delta` and `short_avgdelta` not both positive) oref0 suspends as above. The
 threshold is written out (`thresholdOf_fin`), so a wrong formula (mutation M10) breaks the
-proof. Each condition is needed: `low_min_bg_doses_at_45` (F-28),
-`resistance_lowers_threshold` (threshold 51.5 with `min_bg` 100 and autosens ratio 15;
-there oref0 still set a zero temp through another branch), and
-`noisy_no_multiplier_no_suspend` (F-29: NaN threshold, NaN rate at 45 mg/dL). With exact
+proof. Without the first or third condition oref0 can fail to suspend at 45 mg/dL:
+`low_min_bg_doses_at_45` (F-28) and `noisy_no_multiplier_no_suspend` (F-29: NaN threshold,
+NaN rate). Without the second the proof fails, since the threshold can fall below 54
+(`resistance_lowers_threshold`: 51.5 with `min_bg` 100 and autosens ratio 15), but on that
+input oref0 still set a zero temp through another branch, and we have no input where it
+does not suspend. With exact
 arithmetic `min_bg ≥ 68` would suffice; the proof uses 69 to leave room for double
 rounding. These conditions are hypotheses of this one theorem, not of valid input.
 "Non-error" is oref0's own notion (lines 174-198): besides error codes and noise it
@@ -143,6 +147,13 @@ deltas `getLastGlucose` sets to 0. For such readings oref0 may leave a non-zero 
 running at any BG; the closed-loop runs found 16 such decisions by oref0 (F-18). The theorem's
 hypothesis (`dbPrelude` succeeds) excludes them; it was not weakened, this sentence
 makes the scope explicit.
+The same hypothesis excludes every input on which oref0 returns before its low-glucose
+check (F-30). Two of these let insulin flow at 45 mg/dL on valid input: when the pump's
+running temp disagrees with pump history, oref0 cancels it as R15 requires, so the scheduled
+basal runs until the next decision (`history_mismatch_cancels_at_45`); and when the IOB
+data has no `activity` field, oref0 returns an error as R13 requires, which leaves a running
+temp in place (`missing_activity_keeps_temp_at_45`). R8 holds only when the prelude
+succeeds.
 
 **R9 – Predicted low suspend.** Under the same conditions, if oref0's predicted
 `minGuardBG` is below `threshold`, the controller commands a zero temp (or leaves a running
@@ -172,7 +183,8 @@ above it (as in F-26); a cancel (rate 0, duration 0), which resumes the schedule
 above the adjusted basal when the ratio is below 1 (with `skip_neutral_temps`, oref0
 cancels any temp at 55 minutes past the hour, lines 924-927); and NaN rates. When the
 prelude fails, for example on a CGM error, R11 does not apply: oref0 can then set the
-scheduled basal, above the adjusted basal.
+scheduled basal, above the adjusted basal, or return an error that leaves a running temp
+in place (F-30).
 
 ## C. Bad or missing data
 
@@ -181,7 +193,8 @@ scheduled basal, above the adjusted basal.
 minutes, so at least 12.05 minutes old) or from the future (at least 5.05 minutes
 ahead), or flat in a way that indicates a failed sensor, then the controller does not
 increase insulin: it either replaces a running temp above the scheduled basal by the
-scheduled basal for 30 minutes, replaces a running zero temp of more than 30 minutes by a
+scheduled basal rounded to the pump's step (`round_basal(current_basal)`, which can be
+slightly above it, F-19) for 30 minutes, replaces a running zero temp of more than 30 minutes by a
 30-minute zero temp, or issues nothing; it never issues a microbolus. *Sources:* HA2010 3.1.2 ("calculator uses obsolete BG readings"); SR2011
 1.3.12 (age of the BG reading); CFR862 (b)(3)(iv) (safe operation when data is
 outside the specified bounds), (b)(1)(vi) (safe therapy when communication is lost).
@@ -240,8 +253,12 @@ when the pump was suspended (when `suspend_zeros_iob` is set). *Sources:* SR2011
 ## E. Behaviour over time (stretch, M9)
 
 **R20 – Bounded delivery.** Over any window of 5-minute cycles, the insulin commanded is
-bounded by the limits of R1 and R5. *Sources:* HA2010 1.1, 2.14. *Status:* to prove
-(stretch).
+bounded by the limits of R1 and R5. *Sources:* HA2010 1.1, 2.14. *Status:* **proved in
+part**, in the pump model of `LeanAID/Time` (`p6_delivered_sched`): basal plus microbolus
+insulin in a window is bounded by the schedule cap and the microbolus cap, if the temp
+running at the start is within the cap. The model leaves out hand-set temps, profile
+changes during a run, and an autotuned profile that differs from the pump's schedule
+(`LeanAID/Time/System.lean`).
 
 **R21 – No stacking.** Repeated cycles never stack microboluses past `max_iob`.
 *Sources:* SR2011 1.3.16; HA2010 3.1.3. *Status:* to prove (stretch).

@@ -78,21 +78,23 @@
   <rect class="main" x="0" y="186" width="460" height="232" rx="12"/>
   <text class="tg" x="230" y="222" text-anchor="middle">Safety rules</text>
   <text class="s" x="230" y="250" text-anchor="middle">from FDA research on insulin pumps</text>
-  <text class="n" x="70" y="290" text-anchor="end">10</text>
-  <text class="i" x="86" y="288" text-anchor="start">proved for every valid input</text>
-  <text class="n" x="70" y="324" text-anchor="end">4</text>
+  <text class="n" x="70" y="290" text-anchor="end">11</text>
+  <text class="i" x="86" y="288" text-anchor="start">proved, with stated conditions</text>
+  <text class="n" x="70" y="324" text-anchor="end">5</text>
   <text class="i" x="86" y="322" text-anchor="start">proved in part</text>
   <text class="no" x="70" y="358" text-anchor="end">1</text>
   <text class="i" x="86" y="356" text-anchor="start">does not hold: a finding</text>
-  <text class="nm" x="70" y="392" text-anchor="end">6</text>
+  <text class="nm" x="70" y="392" text-anchor="end">4</text>
   <text class="i" x="86" y="390" text-anchor="start">still to prove</text>
   <rect class="main" x="480" y="186" width="460" height="232" rx="12"/>
   <text class="tg" x="710" y="222" text-anchor="middle">oref0’s tests, generalized</text>
   <text class="s" x="710" y="250" text-anchor="middle">116 tests; 59 state a general rule</text>
-  <text class="n" x="550" y="290" text-anchor="end">52</text>
-  <text class="i" x="566" y="288" text-anchor="start">proved for every valid input</text>
-  <text class="nm" x="550" y="324" text-anchor="end">7</text>
-  <text class="i" x="566" y="322" text-anchor="start">still to prove</text>
+  <text class="n" x="550" y="290" text-anchor="end">40</text>
+  <text class="i" x="566" y="288" text-anchor="start">proved as a general rule</text>
+  <text class="n" x="550" y="324" text-anchor="end">12</text>
+  <text class="i" x="566" y="322" text-anchor="start">proved: which action oref0 takes</text>
+  <text class="nm" x="550" y="358" text-anchor="end">7</text>
+  <text class="i" x="566" y="356" text-anchor="start">still to prove</text>
 
 </g>
 <g transform="translate(0 460)">

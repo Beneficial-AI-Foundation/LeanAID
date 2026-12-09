@@ -54,13 +54,13 @@
   <text class="title accent" x="310" y="416" text-anchor="middle">Safety rules</text>
   <text class="sub" x="310" y="448" text-anchor="middle">from FDA safety research on insulin pumps</text>
   <line x1="70" y1="468" x2="550" y2="468" stroke="#0f766e" stroke-opacity="0.35" stroke-width="2"/>
-  <text class="num accent" x="120" y="512" text-anchor="end">10</text>
-  <text class="item" x="140" y="510">proved for every valid input</text>
-  <text class="num accent" x="120" y="554" text-anchor="end">4</text>
+  <text class="num accent" x="120" y="512" text-anchor="end">11</text>
+  <text class="item" x="140" y="510">proved, with stated conditions</text>
+  <text class="num accent" x="120" y="554" text-anchor="end">5</text>
   <text class="item" x="140" y="552">proved in part</text>
   <text class="num warn" x="120" y="596" text-anchor="end">1</text>
   <text class="item" x="140" y="594">does not hold: a finding</text>
-  <text class="num" x="120" y="638" text-anchor="end" style="fill:#5e636e">6</text>
+  <text class="num" x="120" y="638" text-anchor="end" style="fill:#5e636e">4</text>
   <text class="item" x="140" y="636">still to prove</text>
 
   <!-- generalized tests -->
@@ -68,9 +68,11 @@
   <text class="title accent" x="890" y="416" text-anchor="middle">oref0’s tests, generalized</text>
   <text class="sub" x="890" y="448" text-anchor="middle">oref0 has 116 tests; 59 state a general rule</text>
   <line x1="650" y1="468" x2="1130" y2="468" stroke="#0f766e" stroke-opacity="0.35" stroke-width="2"/>
-  <text class="num accent" x="700" y="512" text-anchor="end">52</text>
-  <text class="item" x="720" y="510">proved for every valid input</text>
-  <text class="num" x="700" y="554" text-anchor="end" style="fill:#5e636e">7</text>
-  <text class="item" x="720" y="552">still to prove</text>
+  <text class="num accent" x="700" y="512" text-anchor="end">40</text>
+  <text class="item" x="720" y="510">proved as a general rule</text>
+  <text class="num accent" x="700" y="554" text-anchor="end">12</text>
+  <text class="item" x="720" y="552">proved: which action oref0 takes</text>
+  <text class="num" x="700" y="596" text-anchor="end" style="fill:#5e636e">7</text>
+  <text class="item" x="720" y="594">still to prove</text>
   </g>
 </svg>

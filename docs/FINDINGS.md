@@ -660,3 +660,27 @@ Proved in Lean with the input valid (`noisy_no_multiplier_no_suspend`). The NaN 
 case of F-06 (a pump driver may reject or misread it); no zero temp is set. Our validity check
 accepts the input, and so does `aid-lean determine-basal --safe`. `LeanAID/Fixed` keeps oref0's behaviour here.
 
+### F-30 — Two early returns before the low-glucose suspend let insulin flow at 45 mg/dL (R8)
+Found by the review of the claims (2026-12-09). oref0 checks its input (the "prelude",
+`dbPrelude` in Lean) before its low-glucose suspend, and returns early when a check fails.
+The suspend theorems (`low_glucose_suspend_dur`, `low_glucose_suspend_54`) assume the prelude
+succeeds. Two early returns that other requirements ask for let insulin flow at low glucose,
+on valid input (test profile, BG 45 falling, IOB 0):
+- **(a) Pump and history disagree** (lines 384-391, as R15 requires). The pump reports a
+  0 U/h temp with 60 minutes left, but pump history says the last temp (0 U/h, 30 min)
+  started 60 minutes ago. oref0 cancels the temp (rate 0, duration 0), so the scheduled
+  0.9 U/h runs until the next decision; on the next cycle no temp is running and the
+  suspend can apply again.
+- **(b) IOB data without `activity`** (lines 361-363, as R13 requires). oref0 returns an
+  error and no command, so a running 3 U/h temp stays in place until it ends (at most 30
+  minutes for a temp above zero that oref0 set itself).
+```
+node scripts/findings/f30.js
+→ F-30: PRESENT — history disagrees: 0 U/h for 0 min || no activity: Error: iob_data missing some property.
+```
+Proved in Lean with the input valid and the prelude failing (`history_mismatch_cancels_at_45`,
+`missing_activity_keeps_temp_at_45`, `LeanAID/Proofs/LowFloor.lean`). oref0 computes IOB
+with `activity`, so (b) needs IOB data from elsewhere. In the R11 card and requirement the
+same error path leaves a running temp at the IOB limit. `aid-lean --safe` accepts both inputs.
+`LeanAID/Fixed` keeps oref0's behaviour here.
+

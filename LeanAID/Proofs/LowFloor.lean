@@ -278,4 +278,41 @@ theorem noisy_no_multiplier_no_suspend :
       (determineBasal (lowInput noisyProfile 45 0 1 (some 2))).rate = some 0 := by
   decide +kernel
 
+/-! ### F-30: early returns before the low-glucose suspend
+
+`low_glucose_suspend_dur` and `low_glucose_suspend_54` assume that oref0's input checks
+(`dbPrelude`) succeed. On valid input they can fail at low glucose in ways that let insulin
+flow. -/
+
+/-- Pump history for F-30 (a): a 0 U/h temp of 30 minutes that started 60 minutes ago. -/
+def f30LastTemp : LastTemp :=
+  { date := some (JsNum.fin (1795003200000 - 3600000)), rate := some 0, duration := some 30 }
+
+/-- **F-30 (a).** Glucose 45 mg/dL and falling, the pump reports a 0 U/h temp with 60 minutes
+    left, and pump history says the last temp ended 30 minutes ago. The input is valid, the
+    prelude fails, and oref0 cancels the temp (rate 0, duration 0), so the scheduled basal
+    (0.9 U/h on this profile) resumes until the next decision. -/
+theorem history_mismatch_cancels_at_45 :
+    let b := lowInput reviewProfile 45 (-2) 1
+    let inp : DBInputs :=
+      { b with currenttemp := some { duration := some 60, rate := some 0, temp := some "absolute" },
+               iob_data := some (IobInput.single { iob := some 0, activity := some 0, lastTemp := some f30LastTemp }) }
+    validInputB inp = true ∧ (match dbPrelude inp with | .ok _ => false | .error _ => true) = true ∧
+      (determineBasal inp).rate = some 0 ∧ (determineBasal inp).duration = some 0 := by
+  decide +kernel
+
+/-- **F-30 (b).** Glucose 45 mg/dL and falling, a 3 U/h temp running for 30 more minutes,
+    and IOB data without an `activity` field. The input is valid, the prelude fails, and oref0
+    returns an error with no rate and no duration, so the running 3 U/h temp is left in
+    place. -/
+theorem missing_activity_keeps_temp_at_45 :
+    let b := lowInput reviewProfile 45 (-2) 1
+    let inp : DBInputs :=
+      { b with currenttemp := some { duration := some 30, rate := some 3, temp := some "absolute" },
+               iob_data := some (IobInput.single { iob := some 0, activity := none }) }
+    validInputB inp = true ∧ (match dbPrelude inp with | .ok _ => false | .error _ => true) = true ∧
+      (determineBasal inp).rate = none ∧ (determineBasal inp).duration = none ∧
+      (determineBasal inp).error = some "Error: iob_data missing some property. " := by
+  decide +kernel
+
 end LeanAID.Proofs

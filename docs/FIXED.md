@@ -11,11 +11,15 @@ defect, in its own file, and calls the `Core` functions for everything it does n
 
 For each fix Lean proves:
 
-1. **a trigger**: a decidable predicate saying when the fix changes anything, stated on the
+1. **a trigger**: a decidable predicate outside which the fix changes nothing, stated on the
    input or, where that is not possible, with oref0's (`Core`) functions;
 2. **nothing else changed**: without the trigger, the corrected result is oref0's, for every
    input, with no other hypothesis;
 3. **the fix works**: with the trigger, the corrected result is safe.
+
+A trigger can also hold where nothing changes: with no profile and an undated reading the
+F-11 trigger holds, and both versions return the same error. So `--fixed-triggers` can list a
+fix that changed nothing; only "no trigger, no change" is proved.
 
 For the combined version (`determineBasalFixed`, `generateFixed`) Lean proves that without
 any trigger it is oref0, and restates the safety theorems of `LeanAID/Proofs` without the
