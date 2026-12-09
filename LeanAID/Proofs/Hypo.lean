@@ -118,7 +118,7 @@ theorem missing_targets {inp : DBInputs} {p : Profile} {g : GluVals}
   simp [hp, hg, this, bind, Except.bind, Result.err]
 
 /-- **H5b (R13).** With usable CGM data and targets, missing IOB data gives an
-    error and no command. -/
+    error and no command. For IOB data that lacks a field, see `missing_iob_full`. -/
 theorem missing_iob {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
     (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
     (h : inp.iob_data = none) :
@@ -127,6 +127,46 @@ theorem missing_iob {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × 
   have : stIob inp = .error (Result.err "Error: iob_data undefined. ") := by simp [stIob, h]
   unfold determineBasal dbPrelude
   simp [hp, hg, ht, this, bind, Except.bind, Result.err]
+
+/-- The IOB data is missing, or unusable as oref0 reads it (lines 350-364): no
+    `iob_data`; a single IOB object without its `iob` or `activity` field; an array of
+    at most one element (oref0 then reads `.activity` of the array itself); or an
+    array whose first element lacks `iob` or `activity`. -/
+def IobMissing (inp : DBInputs) : Prop :=
+  inp.iob_data = none ∨
+  (∃ t, inp.iob_data = some (.single t) ∧ (t.iob = none ∨ t.activity = none)) ∨
+  (∃ ts, inp.iob_data = some (.array ts) ∧
+    (ts.length ≤ 1 ∨ ∃ t rest, ts = t :: rest ∧ (t.iob = none ∨ t.activity = none)))
+
+theorem stIob_missing {inp : DBInputs} (h : IobMissing inp) :
+    stIob inp = .error (Result.err "Error: iob_data undefined. ") ∨
+    stIob inp = .error (Result.err "Error: iob_data missing some property. ") := by
+  rcases h with h | ⟨t, ht, hf⟩ | ⟨ts, hts, hl | ⟨t, rest, rfl, hf⟩⟩
+  · left; simp [stIob, h]
+  · right; rcases hf with hf | hf <;> simp [stIob, ht, hf]
+  · right
+    match ts, hl with
+    | [], _ => simp [stIob, hts]
+    | [_], _ => simp [stIob, hts]
+    | _ :: _ :: _, hl => simp at hl
+  · right
+    cases rest with
+    | nil => simp [stIob, hts]
+    | cons _ _ => rcases hf with hf | hf <;> simp [stIob, hts, hf]
+
+/-- **H5b (R13), all IOB cases.** With usable CGM data and targets, IOB data that is
+    missing or lacks a field oref0 needs (`IobMissing`) gives an error and no command.
+    `missing_iob` is the case of no `iob_data` at all. "No command" leaves any running
+    temp in place. -/
+theorem missing_iob_full {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
+    (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
+    (h : IobMissing inp) :
+    ((determineBasal inp).error = some "Error: iob_data undefined. " ∨
+     (determineBasal inp).error = some "Error: iob_data missing some property. ") ∧
+    (determineBasal inp).rate = none ∧ (determineBasal inp).units = none := by
+  rcases stIob_missing h with hi | hi <;>
+  · unfold determineBasal dbPrelude
+    simp [hp, hg, ht, hi, bind, Except.bind, Result.err]
 
 /-! ### H3: low glucose suspend -/
 

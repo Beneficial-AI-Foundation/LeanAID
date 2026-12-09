@@ -11,6 +11,7 @@ LeanAID.Proofs.cgmError_no_increase_dur
 LeanAID.Proofs.missing_current_basal
 LeanAID.Proofs.missing_targets
 LeanAID.Proofs.missing_iob
+LeanAID.Proofs.missing_iob_full
 LeanAID.Proofs.rate_can_exceed_maxSafeBasal
 LeanAID.Proofs.roundBasal_overshoot
 LeanAID.Proofs.roundBasal_monotone

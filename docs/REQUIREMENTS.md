@@ -162,10 +162,16 @@ without a date, which oref0 does not treat as stale (finding F-11); a `noise` th
 a number, which counts as not noisy; and a running temp whose rate is missing, which
 oref0 leaves running.
 
-**R13 – Missing required inputs.** If `current_basal`, `min_bg`/`max_bg`, or the IOB data
-(or its `iob`/`activity` fields) are missing, the controller returns an error and no
-command. *Sources:* CFR862 (b)(3)(iv). *Status:* **proved** (`missing_current_basal`,
-`missing_targets`, `missing_iob`).
+**R13 – Missing required inputs.** If the profile or `current_basal` is missing, the
+controller returns an error and no command. Otherwise, if the CGM data is unusable, R12
+applies (oref0 checks the glucose data first, and may then set a rate). Otherwise, if
+`min_bg`/`max_bg`, the IOB data, its `iob`/`activity` fields, or (for an array) a second
+element are missing, the controller returns an error and no command. *Sources:* CFR862
+(b)(3)(iv). *Status:* **proved** (`missing_current_basal`; `missing_targets` and
+`missing_iob_full`, with `missing_iob` as its special case, each assuming the earlier
+checks succeeded). "No command" means the pump keeps whatever temp is running: an error
+does not cancel a running high temp (whether the surrounding loop does is outside this
+work).
 
 **R14 – Other out-of-bounds inputs.** Inputs outside the valid domain (non-numeric or
 non-finite values, zero or negative sensitivity, etc.) shall not lead to an insulin
