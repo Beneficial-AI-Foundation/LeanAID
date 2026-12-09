@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T13:37:52.068Z",
+ "generated": "2026-12-09T13:43:09.640Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -31,7 +31,7 @@
  },
  "theorems": {
   "total": 318,
-  "headline": 102,
+  "headline": 107,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_roundBasal_maxSafeBasal",
    "LeanAID.Proofs.rate_le_maxSafeBasal_of_grid",
@@ -107,6 +107,7 @@
    "LeanAID.Fixed.f04_example",
    "LeanAID.Fixed.determineBasalF11_eq",
    "LeanAID.Fixed.f11_fixed",
+   "LeanAID.Fixed.f11_fixed_dur",
    "LeanAID.Fixed.f11_example",
    "LeanAID.Fixed.determineBasalF12_eq",
    "LeanAID.Fixed.f12_fixed",
@@ -125,18 +126,22 @@
    "LeanAID.Fixed.generateFixed_eq",
    "LeanAID.Fixed.rate_le_maxSafeBasal_fixed",
    "LeanAID.Fixed.cgm_unreliable_no_increase_fixed",
+   "LeanAID.Fixed.cgm_unreliable_no_increase_fixed_dur",
    "LeanAID.Fixed.cgmError_no_increase_fixed",
+   "LeanAID.Fixed.cgmError_no_increase_fixed_dur",
    "LeanAID.Fixed.missing_max_basal_fixed",
    "LeanAID.Fixed.low_glucose_suspend_fixed",
    "LeanAID.Fixed.microbolus_limits_fixed",
    "LeanAID.Fixed.iob_at_max_fixed",
    "LeanAID.Fixed.missing_current_basal_fixed",
    "LeanAID.Fixed.missing_targets_fixed",
+   "LeanAID.Fixed.missing_targets_fixed_err",
    "LeanAID.Fixed.missing_iob_fixed",
+   "LeanAID.Fixed.missing_iob_full_fixed",
    "LeanAID.Fixed.rate_double_fixed",
    "LeanAID.Fixed.validInputFixed_of_valid"
   ],
-  "fixed": 132
+  "fixed": 142
  },
  "axioms": [
   "Classical.choice",
@@ -176,6 +181,6 @@
   "core": 3196,
   "proofs": 4854,
   "spec": 107,
-  "fixed": 3221
+  "fixed": 3518
  }
 }

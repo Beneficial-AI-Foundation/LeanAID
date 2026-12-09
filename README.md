@@ -103,7 +103,8 @@ One decision, as `oref0-determine-basal`:
 ```
 
 `--safe` refuses inputs with an undated glucose reading, a missing maximum-basal setting or
-carbs without a meal time. Without it, `aid-lean` decides exactly as oref0 does, findings
+carbs without a meal time (also with `--fixed`, although the corrected version handles the
+first two). Without it, `aid-lean` decides exactly as oref0 does, findings
 included.
 
 ## The corrected version (`--fixed`)
@@ -113,8 +114,9 @@ of F-04 (a rate rounded above `maxSafeBasal`), F-11 (undated glucose), F-12 (mis
 `max_basal`), F-23 (low-glucose suspend with a NaN duration) and F-24 (`splitTimespan` drops
 insulin), each calling `LeanAID/Core` for everything it does not fix. For each fix Lean
 proves when it changes anything (a trigger), that nothing else changes, and that it works;
-for the combined version it proves the safety rules without their current exceptions
-(for example, every rate at most `maxSafeBasal`, with no rounding allowance). The same fixes
+for the combined version it proves the safety rules without the rounding and undated-reading
+exceptions (for example, every rate it sets at most `maxSafeBasal`, with no rounding
+allowance); other exceptions remain and are listed in docs/FIXED.md. The same fixes
 are JavaScript patches to oref0 (`scripts/fixes/`), applied to a copy, never to `vendor/`.
 Details, results and what is not proved: [docs/FIXED.md](docs/FIXED.md).
 

@@ -134,6 +134,37 @@ theorem f11_fixed {inp : DBInputs} (ht : TriggerF11 inp) {p : Profile}
       · refine ⟨rfl, Or.inr (Or.inr ⟨rfl, ?_⟩)⟩
         intro ct' hct'; cases hct'; simpa using h1
 
+/-- The corrected stale-data result satisfies `CgmSafe` (durations included). -/
+theorem cgmResultF11_safe (inp : DBInputs) (p : Profile) (g : GluVals) :
+    CgmSafe inp p (cgmResultF11 inp p g) := by
+  unfold CgmSafe cgmResultF11
+  cases hct : inp.currenttemp with
+  | none => exact ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl, by simp⟩)⟩
+  | some ct =>
+    simp only
+    by_cases h1 : (ct.rate.js >ʲ profileCurrentBasal p) = true
+    · rw [if_pos h1]; exact ⟨rfl, Or.inl ⟨ct, rfl, h1, rfl, rfl⟩⟩
+    · rw [if_neg h1]
+      have h1' : (ct.rate.js >ʲ profileCurrentBasal p) = false := by simpa using h1
+      by_cases h2 : (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = true
+      · rw [if_pos h2]
+        simp only [Bool.and_eq_true] at h2
+        exact ⟨rfl, Or.inr (Or.inl ⟨ct, rfl, h1', h2.1, h2.2, rfl, rfl⟩)⟩
+      · rw [if_neg h2]
+        have h2' : (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = false := by simpa using h2
+        refine ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl, ?_⟩)⟩
+        intro ct' hct'; cases hct'; exact ⟨h1', h2'⟩
+
+/-- **F-11, the fix works, with durations.** Under the hypotheses of `f11_fixed`, the result
+    satisfies `CgmSafe`: a high temp is replaced by the scheduled basal for 30 minutes, a long
+    zero temp is shortened to 30 minutes (not cancelled), or nothing is issued.
+    `f11_fixed` states only the rates, so a cancel would also satisfy it. -/
+theorem f11_fixed_dur {inp : DBInputs} (ht : TriggerF11 inp) {p : Profile}
+    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) :
+    CgmSafe inp p (determineBasalF11 inp) := by
+  obtain ⟨gs, -, e⟩ := determineBasalF11_undated ht hp hcb
+  rw [e]; exact cgmResultF11_safe inp p _
+
 /-- On the F-11 input of `undated_glucose_max_rate` (BG 250 and rising, no date), oref0
     issues its maximum of 3.5 U/h; the trigger holds and the fixed version issues no rate
     (the running temp, rate 0, is not above the basal). -/
