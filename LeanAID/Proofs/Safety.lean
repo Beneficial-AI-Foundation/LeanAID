@@ -335,4 +335,15 @@ theorem rate_le_maxSafeBasal_of_grid {inp : DBInputs} (hv : ValidInput inp) {p :
   have := rate_le_roundBasal_maxSafeBasal hv hp hM hr
   rw [hgrid] at this; exact this
 
+/-- **H1 on the grid, with R1's formula written out.** If `r1MaxSafe` (R1's limit computed
+    from the profile) is already a pump step, every finite issued rate is between 0 and it,
+    with no rounding allowance. -/
+theorem rate_le_maxSafeBasal_of_grid_formula {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
+    (hp : inp.profile = some p) {mb mdb cb r : Rat}
+    (hmb : p.max_basal = some (.fin mb)) (hmdb : p.max_daily_basal = some (.fin mdb))
+    (hcb : p.current_basal = some (.fin cb))
+    (hgrid : rbR (r1MaxSafe p mb mdb cb) p.model = r1MaxSafe p mb mdb cb)
+    (hr : (determineBasal inp).rate = some (.fin r)) : 0 ≤ r ∧ r ≤ r1MaxSafe p mb mdb cb :=
+  rate_le_maxSafeBasal_of_grid hv hp (getMaxSafeBasal_r1 hmb hmdb hcb) hgrid hr
+
 end LeanAID.Proofs

@@ -248,8 +248,10 @@ theorem low_min_bg_doses_at_45 :
 
 /-- **F-28 (`resistance_lowers_target`).** With `resistance_lowers_target` and an autosens
     ratio of 15 (valid: the scaled basal 1.5 U/h is below `maxSafeBasal`), a `min_bg` of 100
-    is lowered to 63 and the threshold to 51.5 mg/dL, below 54. (On this input oref0 still
-    sets a zero temp at glucose 52, through its eventual-BG branch.) -/
+    is lowered to 63 and the threshold to 51.5 mg/dL, below 54. On this input, at glucose
+    52 and falling, oref0 still sets a zero temp (rate 0, duration at least 30), through its
+    eventual-BG branch: the theorem shows that the threshold falls below 54, not that oref0
+    fails to suspend. -/
 def resistanceProfile : Profile :=
   { reviewProfile with
     min_bg := some 100
@@ -261,7 +263,9 @@ def resistanceProfile : Profile :=
 theorem resistance_lowers_threshold :
     let inp := lowInput resistanceProfile 52 (-1) 15
     validInputB inp = true ∧
-      (match dbPrelude inp with | .ok pre => pre.threshold | .error _ => .nan) = .fin (103/2) := by
+      (match dbPrelude inp with | .ok pre => pre.threshold | .error _ => .nan) = .fin (103/2) ∧
+      (determineBasal inp).rate = some 0 ∧
+      (match (determineBasal inp).duration with | some (.fin d) => decide (30 ≤ d) | _ => false) = true := by
   decide +kernel
 
 /-- **F-29.** With CGM noise 2 and no `noisyCGMTargetMultiplier` in the profile,

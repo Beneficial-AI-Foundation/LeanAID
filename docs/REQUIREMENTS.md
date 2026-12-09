@@ -136,8 +136,8 @@ proof. Without the first or third condition oref0 can fail to suspend at 45 mg/d
 `low_min_bg_doses_at_45` (F-28) and `noisy_no_multiplier_no_suspend` (F-29: NaN threshold,
 NaN rate). Without the second the proof fails, since the threshold can fall below 54
 (`resistance_lowers_threshold`: 51.5 with `min_bg` 100 and autosens ratio 15), but on that
-input oref0 still set a zero temp through another branch, and we have no input where it
-does not suspend. With exact
+input oref0 still set a zero temp through another branch (also proved there), and we have no input
+where it does not suspend. With exact
 arithmetic `min_bg ≥ 68` would suffice; the proof uses 69 to leave room for double
 rounding. These conditions are hypotheses of this one theorem, not of valid input.
 "Non-error" is oref0's own notion (lines 174-198): besides error codes and noise it

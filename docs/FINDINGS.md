@@ -638,7 +638,7 @@ Proved in Lean on the faithful transcription, with the input valid (`low_min_bg_
 above 1, `min_bg` becomes `round((min_bg − 60) / ratio) + 60`, which tends to 60 as the ratio
 grows, so the threshold tends to 50 whatever the profile's `min_bg`
 (`resistance_lowers_threshold`: 51.5 for `min_bg` 100 and ratio 15, a valid input; there oref0
-still set a zero temp, through its eventual-BG branch).
+still set a zero temp, through its eventual-BG branch; also proved there).
 What is proved instead (`low_glucose_suspend_54`): with `min_bg ≥ 69`,
 `resistance_lowers_target` off, and noise below 2 or `noisyCGMTargetMultiplier` given (F-29),
 every reading below 54 mg/dL that is not rising gets the suspend. These are hypotheses of that

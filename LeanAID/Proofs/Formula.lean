@@ -427,4 +427,26 @@ theorem iob_at_max_formula {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
   rw [prelude_basal_r11 hpre hp hcb hmn hmax] at hb
   cases hb; exact hr r hrr
 
+/-- The `iob` field of the IOB input: of the single record, or of the first record of an
+    array, as oref0 reads it. -/
+def inputIob (inp : DBInputs) : Option JsNum :=
+  match inp.iob_data with
+  | some (.single d) => d.iob
+  | some (.array (d :: _)) => d.iob
+  | _ => none
+
+/-- **H4 with the IOB read from the input.** As `iob_at_max_formula`, with the hypothesis
+    `iob ≥ max_iob` stated on the input's IOB data (`inputIob`) instead of the prelude's. -/
+theorem iob_at_max_input {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
+    (hpre : dbPrelude inp = .ok pre) {p : Profile} (hp : inp.profile = some p)
+    {i mi : Rat} (hi : inputIob inp = some (.fin i)) (hmi : p.max_iob = some (.fin mi)) (hle : mi ≤ i) :
+    (determineBasal inp).units = none ∧
+    ∀ cb mn mx r, p.current_basal = some (.fin cb) → p.min_bg = some (.fin mn) →
+      p.max_bg = some (.fin mx) → (determineBasal inp).rate = some (.fin r) →
+      0 ≤ r ∧ r ≤ r11Basal p cb (r11Ratio p inp.autosens_data (rd (rd (mn + mx) / 2))) := by
+  have hi' : pre.iobd.iob = some (.fin i) := by
+    unfold inputIob at hi
+    rcases prelude_iobd hpre with h | ⟨ts, h⟩ <;> rw [h] at hi <;> exact hi
+  exact iob_at_max_formula hv hpre hp hi' hmi hle
+
 end LeanAID.Proofs

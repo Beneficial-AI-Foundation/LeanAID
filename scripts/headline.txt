@@ -2,6 +2,7 @@
 LeanAID.Proofs.rate_le_maxSafeBasal_formula
 LeanAID.Proofs.getMaxSafeBasal_r1
 LeanAID.Proofs.rate_le_maxSafeBasal_of_grid
+LeanAID.Proofs.rate_le_maxSafeBasal_of_grid_formula
 LeanAID.Proofs.microbolus_limits_formula
 LeanAID.Proofs.smbMaxBolus_r5
 LeanAID.Proofs.smbInterval_r7
@@ -16,6 +17,7 @@ LeanAID.Proofs.noisy_no_multiplier_no_suspend
 LeanAID.Proofs.history_mismatch_cancels_at_45
 LeanAID.Proofs.missing_activity_keeps_temp_at_45
 LeanAID.Proofs.iob_at_max_formula
+LeanAID.Proofs.iob_at_max_input
 LeanAID.Proofs.adjustedBasal_r11
 LeanAID.Proofs.cgmError_no_increase_dur
 LeanAID.Proofs.missing_current_basal
@@ -99,7 +101,7 @@ LeanAID.Fixed.generateF24_eq
 LeanAID.Fixed.splitTimespanF24_tiles
 LeanAID.Fixed.splitOne_parts
 LeanAID.Fixed.q6Event_ev60
-# The corrected version, combined: nothing else changed, and the safety rules without exceptions
+# The corrected version, combined: nothing else changed, and the safety rules with the exceptions in docs/FIXED.md
 LeanAID.Fixed.determineBasalFixed_eq
 LeanAID.Fixed.generateFixed_eq
 LeanAID.Fixed.rate_le_maxSafeBasal_fixed_formula
