@@ -16,8 +16,8 @@ the pump's 0.05/0.025 grid) a request of 2 U/h is issued as **0.85 U/h**.
 node -e 'var t=require("./lib/basal-set-temp");console.log(t.setTempBasal(2,30,{current_basal:0.5,max_basal:0.83,max_daily_basal:1},{}))'
 → { duration: 30, rate: 0.85 }
 ```
-Proved in Lean: `rate_can_exceed_maxSafeBasal`. It also occurs on random valid inputs:
-difftest case 28557 (seed 7) has `maxSafeBasal` 4.44 and issues 4.45 U/h. Strongest true statements proved:
+Proved in Lean: `rate_can_exceed_maxSafeBasal`. It also occurs on random inputs:
+difftest case 28557 (a valid input) (seed 7) has `maxSafeBasal` 4.44 and issues 4.45 U/h. Strongest true statements proved:
 every issued rate is ≤ `round_basal(maxSafeBasal)` (`rate_le_maxSafeBasal_formula`),
 which exceeds `maxSafeBasal` by at most 0.025 U/h below 10 U/h (`roundBasal_overshoot`);
 and when `maxSafeBasal` is on the grid the bound is `maxSafeBasal` itself
@@ -203,7 +203,7 @@ as regression cases for the IEEE-754 model (LOG, step 3 of the second review).
 same run (seed 7) are byte-identical to oref0's (`docs/difftest.json`), and
 `scripts/difftest/regress.js` gives oref0's rate on the 5 worst cases below.
 
-Differential testing (seed 7, 100,000 valid random inputs): the issued temp basal rate
+Differential testing (seed 7, 100,000 random inputs): the issued temp basal rate
 differs in 82 cases. aid-lean's rate is higher in 76, lower in 3, and in 3 one side
 issues no rate. Differences range from −0.06 to +0.8 U/h (median +0.05). Cause: an exact
 rounding tie that oref0's doubles round the other way (F-13), at a decision point: the
@@ -638,7 +638,7 @@ Proved in Lean on the faithful transcription, with the input valid (`low_min_bg_
 above 1, `min_bg` becomes `round((min_bg − 60) / ratio) + 60`, which tends to 60 as the ratio
 grows, so the threshold tends to 50 whatever the profile's `min_bg`
 (`resistance_lowers_threshold`: 51.5 for `min_bg` 100 and ratio 15, a valid input; there oref0
-still set a zero temp, through its eventual-BG branch; also proved there).
+still set a zero temp for at least 30 minutes, which is also proved there; its reason text shows the eventual-BG branch).
 What is proved instead (`low_glucose_suspend_54`): with `min_bg ≥ 69`,
 `resistance_lowers_target` off, and noise below 2 or `noisyCGMTargetMultiplier` given (F-29),
 every reading below 54 mg/dL that is not rising gets the suspend. These are hypotheses of that
@@ -660,12 +660,14 @@ Proved in Lean with the input valid (`noisy_no_multiplier_no_suspend`). The NaN 
 case of F-06 (a pump driver may reject or misread it); no zero temp is set. Our validity check
 accepts the input, and so does `aid-lean determine-basal --safe`. `LeanAID/Fixed` keeps oref0's behaviour here.
 
-### F-30 — Two early returns before the low-glucose suspend let insulin flow at 45 mg/dL (R8)
+### F-30 — Early returns before the low-glucose suspend let insulin flow at 45 mg/dL (R8)
 Found by the review of the claims (2026-12-09). oref0 checks its input (the "prelude",
 `dbPrelude` in Lean) before its low-glucose suspend, and returns early when a check fails.
 The suspend theorems (`low_glucose_suspend_dur`, `low_glucose_suspend_54`) assume the prelude
-succeeds. Two early returns that other requirements ask for let insulin flow at low glucose,
-on valid input (test profile, BG 45 falling, IOB 0):
+succeeds. Every error return before the suspend leaves a running temp in place (another
+example: an IOB array with one element). Two early returns that other requirements ask for,
+proved here, let insulin flow at low glucose on valid input (test profile, BG 45 falling,
+IOB 0):
 - **(a) Pump and history disagree** (lines 384-391, as R15 requires). The pump reports a
   0 U/h temp with 60 minutes left, but pump history says the last temp (0 U/h, 30 min)
   started 60 minutes ago. oref0 cancels the temp (rate 0, duration 0), so the scheduled

@@ -82,9 +82,9 @@
   <text class="i" x="86" y="288" text-anchor="start">proved, with stated conditions</text>
   <text class="n" x="70" y="324" text-anchor="end">5</text>
   <text class="i" x="86" y="322" text-anchor="start">proved in part</text>
-  <text class="no" x="70" y="358" text-anchor="end">1</text>
-  <text class="i" x="86" y="356" text-anchor="start">does not hold: a finding</text>
-  <text class="nm" x="70" y="392" text-anchor="end">4</text>
+  <text class="no" x="70" y="358" text-anchor="end">2</text>
+  <text class="i" x="86" y="356" text-anchor="start">do not hold: findings</text>
+  <text class="nm" x="70" y="392" text-anchor="end">3</text>
   <text class="i" x="86" y="390" text-anchor="start">still to prove</text>
   <rect class="main" x="480" y="186" width="460" height="232" rx="12"/>
   <text class="tg" x="710" y="222" text-anchor="middle">oref0’s tests, generalized</text>

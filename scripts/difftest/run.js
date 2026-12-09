@@ -60,7 +60,9 @@ function genCase() {
   };
   if (model) profile.model = model;
   Object.keys(profile).forEach(function (k) { if (profile[k] === undefined) delete profile[k]; });
-  // keep the validity condition V5: cb * amax <= maxSafeBasal
+  // try to keep the validity condition V5: cb * amax <= maxSafeBasal, by raising max_basal.
+  // This does not restore V5 when a safety multiplier sets maxSafeBasal: with seed 7, 9,316
+  // of 100,000 cases still violate V5 (docs/FIXED.md, REQUIREMENTS R23).
   var msb = Math.min(mb, (profile.max_daily_safety_multiplier || 3) * mdb, (profile.current_basal_safety_multiplier || 4) * cb);
   if (cb * amax > msb) profile.max_basal = mb = Math.round(cb * amax * 100 + 1) / 100;
   // glucose history: 10 readings every 5 minutes

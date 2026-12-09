@@ -46,7 +46,8 @@ rates, up to rounding**: `rate_le_maxSafeBasal_formula` bounds every *finite* is
 rate by round_basal(maxSafeBasal), with maxSafeBasal written out from the profile as above
 (the products rounded to doubles, as JavaScript computes them), which can exceed maxSafeBasal by half a pump
 increment (F-04); `rate_le_maxSafeBasal_of_grid` gives R1 exactly when maxSafeBasal is on
-the pump grid. A NaN rate (`"rate": null`) is not bounded: oref0 can issue one (F-06).
+the pump grid (`rate_le_maxSafeBasal_of_grid_formula`: the same with R1's formula). A NaN rate
+(`"rate": null`) is not bounded: oref0 can issue one (F-06, and F-29 on valid input).
 The formula is stated independently of oref0's `getMaxSafeBasal` (`getMaxSafeBasal_r1`
 proves that oref0 computes it), so a wrong formula there (mutation M04) breaks the proof.
 R1 is about issued rates. When oref0 issues no rate, the running temp keeps running, and
@@ -59,7 +60,7 @@ its remaining insulin above basal is below 2 × `insulinReq`, whatever its rate 
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable
 command); SR2011 1.2.1 (basal rates are programmed from 0.05 U/h upward in 0.05 increments; a zero temp is the controller's "suspend"). *Status:* **proved for finite rates** (`rate_le_maxSafeBasal_formula`, 0 ≤ r). A NaN
-rate is not covered (F-06).
+rate is not covered (F-06, and F-29 on valid input).
 
 **R3 – Rounding never pushes a rate above a limit.** Rounding a rate to the pump's
 increment (`round_basal`) shall not produce a value above the limit the rate was
@@ -148,7 +149,7 @@ running at any BG; the closed-loop runs found 16 such decisions by oref0 (F-18).
 hypothesis (`dbPrelude` succeeds) excludes them; it was not weakened, this sentence
 makes the scope explicit.
 The same hypothesis excludes every input on which oref0 returns before its low-glucose
-check (F-30). Two of these let insulin flow at 45 mg/dL on valid input: when the pump's
+check (F-30). At least two of these let insulin flow at 45 mg/dL on valid input: when the pump's
 running temp disagrees with pump history, oref0 cancels it as R15 requires, so the scheduled
 basal runs until the next decision (`history_mismatch_cancels_at_45`); and when the IOB
 data has no `activity` field, oref0 returns an error as R13 requires, which leaves a running
@@ -166,7 +167,8 @@ duration and `threshold` notes of R8 apply.
 
 **R10 – Low eventual BG never raises insulin.** For valid input, if oref0's `eventualBG`
 is below `min_bg`, any issued rate is at most the (sensitivity-adjusted) basal.
-*Sources:* HA2010 1.1. *Status:* **proved** for finite rates (`low_eventual_rate_le_basal`).
+*Sources:* HA2010 1.1. *Status:* **proved** for finite rates, when the prelude succeeds
+(`low_eventual_rate_le_basal`).
 
 **R11 – IOB at or above max_iob.** For valid input whose CGM data, targets, IOB and pump
 history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
@@ -174,7 +176,7 @@ history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
 sensitivity-adjusted basal `round_basal(current_basal × sensitivityRatio)`, where
 `sensitivityRatio` comes from autosens or a temp target.
 *Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates set
-(`iob_at_max_formula`), with the adjusted basal written out from the profile, autosens and
+(`iob_at_max_formula`; `iob_at_max_input` states `iob ≥ max_iob` on the input's IOB data), with the adjusted basal written out from the profile, autosens and
 the target (`r11Basal`, `r11Ratio`; `adjustedBasal_r11` proves that oref0 computes it). The
 formula for `sensitivityRatio` is transcribed from oref0 (lines 249-281), since R11 does not
 fix it. Not covered: a running temp
@@ -217,9 +219,10 @@ work).
 
 **R14 – Other out-of-bounds inputs.** Inputs outside the valid domain (non-numeric or
 non-finite values, zero or negative sensitivity, etc.) shall not lead to an insulin
-increase. *Sources:* CFR862 (b)(3)(iv). *Status:* to test for oref0 (we expect
-violations; FINDINGS), and enforced in `aid-lean` by input validation in the shell,
-which rejects such input with an error. The shell is not verified.
+increase. *Sources:* CFR862 (b)(3)(iv). *Status:* **does not hold for oref0**: without
+`max_basal` it issues 5.9 U/h where the scheduled basal is 0.9 (F-12,
+`missing_max_basal_no_clamp`), and with carbs but no `lastCarbTime` a NaN rate (F-06).
+`aid-lean --safe` rejects such input with an error; the shell is not verified.
 
 **R15 – Pump state disagreement.** If the currently running temp reported by the pump
 disagrees with the last temp in pump history (oref0's check at determine-basal.js
@@ -270,10 +273,12 @@ current time, so every decision can be replayed for audit. *Sources:* CFR862 (b)
 (record of critical events). *Status:* by construction (the core is a pure Lean
 function; `scripts/check.sh` rejects escape hatches).
 
-**R23 – Faithfulness.** On oref0's own tests and on random valid inputs, `aid-lean`
+**R23 – Faithfulness.** On oref0's own tests and on random inputs, `aid-lean`
 produces the same decision as oref0. *Sources:* CFR862 (b)(2)(iii) (controls
-validated in the final design). *Status:* to test (M4 conformance, M10 differential
-testing).
+validated in the final design). *Status:* tested, not proved: 148/148 oref0 test calls
+(conformance), 100,000 random inputs with identical output (seed 7; about 9 % of them
+violate V5, because the generator's repair of V5 does not cover every case), and 220,608
+virtual-patient decisions.
 
 ## G. Out of scope
 
@@ -287,3 +292,14 @@ testing).
 | Bolus calculator and food database | SR2011 1.3.9–1.3.22; HA2010 3.1.1 | oref0 does not recommend manual boluses |
 | Clock correctness | HA2010 4.6.1–4.6.2; SR2011 3.3.1 | the clock is an input; R12 covers readings whose time is implausible |
 | Autosens and autotune | out of scope | their outputs are inputs here (`sensitivityRatio`) |
+
+## Status summary
+
+Counted by `scripts/report.js` (`docs/numbers.json`, `rules`); each status is the one given
+with the rule above.
+- **Proved**, with the conditions stated: R1, R2, R4, R6, R7, R8, R9, R10, R11, R13, R16
+- **Proved in part**: R5, R12, R15, R17, R20
+- **Does not hold** for oref0 (findings): R3, R14
+- **To prove or to test**: R18, R19, R21
+- **By construction or by testing**: R22, R23
+

@@ -58,9 +58,9 @@
   <text class="item" x="140" y="510">proved, with stated conditions</text>
   <text class="num accent" x="120" y="554" text-anchor="end">5</text>
   <text class="item" x="140" y="552">proved in part</text>
-  <text class="num warn" x="120" y="596" text-anchor="end">1</text>
-  <text class="item" x="140" y="594">does not hold: a finding</text>
-  <text class="num" x="120" y="638" text-anchor="end" style="fill:#5e636e">4</text>
+  <text class="num warn" x="120" y="596" text-anchor="end">2</text>
+  <text class="item" x="140" y="594">do not hold: findings</text>
+  <text class="num" x="120" y="638" text-anchor="end" style="fill:#5e636e">3</text>
   <text class="item" x="140" y="636">still to prove</text>
 
   <!-- generalized tests -->

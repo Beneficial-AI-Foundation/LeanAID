@@ -29,6 +29,18 @@ tests.liftedActionOnly = lifted.filter(function (t) { return /^(dbDose_neutral|s
 tests.liftedRule = tests.liftedToGeneralTheorems - tests.liftedActionOnly;
 tests.notLifted = ab.filter(function (t) { return lifted.indexOf(t) < 0; }).map(function (t) { return t.id; });
 
+// safety rules by status, from the "Status summary" of docs/REQUIREMENTS.md
+var reqText = fs.readFileSync(path.join(ROOT, 'docs/REQUIREMENTS.md'), 'utf8');
+var summary = reqText.slice(reqText.indexOf('## Status summary'));
+function ruleGroup(label) {
+  var m = summary.match(new RegExp('- \\*\\*' + label + '\\*\\*[^:]*: ([R0-9, ]+)'));
+  return m ? m[1].split(',').map(function (x) { return x.trim(); }) : [];
+}
+var rules = { proved: ruleGroup('Proved'), inPart: ruleGroup('Proved in part'), doesNotHold: ruleGroup('Does not hold'),
+  toProve: ruleGroup('To prove or to test'), byConstructionOrTesting: ruleGroup('By construction or by testing') };
+var ruleCounts = {}; Object.keys(rules).forEach(function (k) { ruleCounts[k] = rules[k].length; });
+ruleCounts.total = Object.keys(rules).reduce(function (n, k) { return n + rules[k].length; }, 0);
+
 // theorems in LeanAID/Proofs
 var proofFiles = sh("find LeanAID/Proofs -name '*.lean'").trim().split('\n');
 var nThm = 0;
@@ -81,6 +93,7 @@ var out = {
   generated: new Date().toISOString(),
   oref0: '88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)',
   tests: tests,
+  rules: ruleCounts,
   theorems: { total: nThm, headline: headline.length, headlineNames: headline, fixed: nFixed },
   axioms: Object.keys(axioms).sort(),
   sorry: sorries,

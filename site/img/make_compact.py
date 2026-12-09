@@ -112,7 +112,7 @@ def did():
     b += text(230, 222, "tg", "Safety rules", "middle")
     b += text(230, 250, "s", "from FDA research on insulin pumps", "middle")
     rows = [("n", "11", "proved, with stated conditions"), ("n", "5", "proved in part"),
-            ("no", "1", "does not hold: a finding"), ("nm", "4", "still to prove")]
+            ("no", "2", "do not hold: findings"), ("nm", "3", "still to prove")]
     for k, (c, num, lab) in enumerate(rows):
         y = 290 + k * 34
         b += text(70, y, c, num, "end") + text(86, y - 2, "i", lab)
@@ -126,7 +126,7 @@ def did():
         b += text(550, y, c, num, "end") + text(566, y - 2, "i", lab)
     return svg(b, "What we did: an AI agent rewrote oref0 from JavaScript into lean-oref0, compiled to a binary via C, "
                   "and proved theorems. Safety rules from FDA research on insulin pumps: 11 proved with stated conditions, "
-                  "5 in part, 1 does not hold, 4 still to prove. oref0's tests generalized: of 116 tests, 59 state a "
+                  "5 in part, 2 do not hold, 3 still to prove. oref0's tests generalized: of 116 tests, 59 state a "
                   "general rule; 40 proved as a general rule, 12 as the action oref0 takes, 7 still to prove.")
 
 

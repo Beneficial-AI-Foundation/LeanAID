@@ -246,12 +246,7 @@ theorem low_min_bg_doses_at_45 :
       (determineBasal inp).duration = some 30 := by
   decide +kernel
 
-/-- **F-28 (`resistance_lowers_target`).** With `resistance_lowers_target` and an autosens
-    ratio of 15 (valid: the scaled basal 1.5 U/h is below `maxSafeBasal`), a `min_bg` of 100
-    is lowered to 63 and the threshold to 51.5 mg/dL, below 54. On this input, at glucose
-    52 and falling, oref0 still sets a zero temp (rate 0, duration at least 30), through its
-    eventual-BG branch: the theorem shows that the threshold falls below 54, not that oref0
-    fails to suspend. -/
+/-- Profile for `resistance_lowers_threshold`. -/
 def resistanceProfile : Profile :=
   { reviewProfile with
     min_bg := some 100
@@ -260,6 +255,12 @@ def resistanceProfile : Profile :=
     current_basal := some 0.1
     current_basal_safety_multiplier := some 40 }
 
+/-- **F-28 (`resistance_lowers_target`).** With `resistance_lowers_target` and an autosens
+    ratio of 15 (valid: the scaled basal 1.5 U/h is below `maxSafeBasal`), a `min_bg` of 100
+    is lowered to 63 and the threshold to 51.5 mg/dL, below 54. On this input, at glucose
+    52 and falling, oref0 still sets a zero temp (rate 0, duration at least 30), through its
+    eventual-BG branch: the theorem shows that the threshold falls below 54, not that oref0
+    fails to suspend. -/
 theorem resistance_lowers_threshold :
     let inp := lowInput resistanceProfile 52 (-1) 15
     validInputB inp = true ∧
@@ -268,13 +269,14 @@ theorem resistance_lowers_threshold :
       (match (determineBasal inp).duration with | some (.fin d) => decide (30 ≤ d) | _ => false) = true := by
   decide +kernel
 
+/-- The test profile with oref0's default `noisyCGMTargetMultiplier` 1.3. -/
+def noisyProfile : Profile := { reviewProfile with noisyCGMTargetMultiplier := some 1.3 }
+
 /-- **F-29.** With CGM noise 2 and no `noisyCGMTargetMultiplier` in the profile,
     `Math.max(1.1, undefined)` is NaN, so the adjusted `min_bg` and the threshold are NaN and
     the low-glucose suspend is skipped: at glucose 45 and flat, a valid input, oref0 issues a
     NaN rate for 30 minutes ("setting NaNU/hr"). With oref0's default multiplier 1.3 it
     sets a zero temp. -/
-def noisyProfile : Profile := { reviewProfile with noisyCGMTargetMultiplier := some 1.3 }
-
 theorem noisy_no_multiplier_no_suspend :
     let inp := lowInput reviewProfile 45 0 1 (some 2)
     validInputB inp = true ∧ (determineBasal inp).rate = some .nan ∧

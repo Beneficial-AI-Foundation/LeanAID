@@ -256,7 +256,7 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or in the future; not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
 | R12 (implementation condition) | `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
-| R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |
+| R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command. Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |
 | R5, R6, R7 microbolus | `microbolus_limits_formula` (valid input; limits written out); `microbolus_le_half_insulinReq`, added later | `microbolus_limits_fixed_formula` (`ValidInputFixed`): the same limits; no counterpart of `microbolus_le_half_insulinReq` yet |
 | R11 IOB at `max_iob` | `iob_at_max_formula` (adjusted basal written out) | `iob_at_max_fixed_formula`: the same |
 | R13 missing data | `missing_current_basal`, `missing_targets`, `missing_iob_full` | `missing_current_basal_fixed`, `missing_targets_fixed_err`, `missing_iob_full_fixed` (all IOB cases): oref0's error and no rate, with or without the F-12 trigger |
@@ -303,9 +303,9 @@ are not restated.
 
 ## What is not proved as intended
 
-- **The absolute low-glucose level does not carry over (F-28, F-29, F-30).** None of the five
-  fixes touches `min_bg`, the noise multiplier, or oref0's checks before the suspend, so all
-  three findings apply to the corrected version as well. `low_glucose_suspend_fixed` is
+- **The absolute low-glucose level does not carry over (F-28, F-29, F-30).** On the inputs of
+  these findings no trigger holds, so the corrected version returns oref0's result (checked by
+  evaluation: the same cancel and error for F-30, 1.65 U/h for F-28, a NaN rate for F-29). `low_glucose_suspend_fixed` is
   relative to oref0's threshold and assumes the prelude succeeds, and no counterpart of
   `low_glucose_suspend_54` is proved for the corrected version.
 - **Added after the review of the corrected version (2026-12-09).** New theorems:
@@ -414,7 +414,10 @@ All numbers below come from the scripts named; the JSON files are committed.
 | fixed rate above `maxSafeBasal` (89,695 rates checked) | 0 |
 
 On the 1,857 F-04 cases, oref0's rate is above its `maxSafeBasal` by up to 0.05 U/h
-(`maxSafeBasal` 0.85, oref0 0.9, corrected 0.85); the corrected rate is never above it and at
+(`maxSafeBasal` 0.85, oref0 0.9, corrected 0.85). That largest case (#54531) is not a valid
+input: it violates V5 (`current_basal × autosens_max` 1.7 above `maxSafeBasal`), as about 9 %
+of the random cases do, so oref0 raises the rate above the cap there, not only rounding;
+on valid input the overshoot is at most half a pump step (`roundBasal_overshoot`); the corrected rate is never above it and at
 most 0.1 U/h below it (the 0.1 U/h pump step above 10 U/h). The random generator makes
 no F-11, F-12 or F-23 input, so those fixes are tested by the cases below and by the virtual
 patients. The same command without `--fixed` gives 100,000 / 100,000 identical
