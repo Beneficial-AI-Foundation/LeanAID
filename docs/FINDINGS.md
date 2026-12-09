@@ -569,7 +569,7 @@ recorded here: a NaN rate is not bounded (F-06), and the bound is stated through
 `getMaxSafeBasal`, so a wrong formula there would not break the theorems (mutation M04,
 `docs/MUTATION.md`). One point is new.
 
-### F-26 — A running temp about 25 % above the cap can be left running (R1)
+### F-26 — In setTempBasal, a running temp about 25 % above the cap can be left running (R1)
 `setTempBasal` (`lib/basal-set-temp.js` lines 24-34) caps the request at `maxSafeBasal`,
 rounds it, and then keeps the running temp instead of issuing a rate when the running rate
 is "close enough": `suggestedRate >= currenttemp.rate * 0.8` (and `<= 1.2 ×`), with more
@@ -591,6 +591,33 @@ and here no rate is issued. R1 does not cover the temp left running (`docs/REQUI
 Reproduced under Node as above; not yet proved in this repository.
 `LeanAID/Fixed` cancels a running temp above the cap only when the F-12 trigger holds
 (`docs/FIXED.md`); in general the corrected version keeps oref0's behaviour.
-Effect: small and temporary (about 25 % over the cap at most, after the cap drops while a
-temp is running).
+Effect, through `setTempBasal`: small and temporary (about 25 % over the cap at most, after
+the cap drops while a temp is running). This is not a bound on every temp left running:
+the high-BG branch of determine-basal keeps running temps much further above the cap
+(F-27).
 A fix would keep the running temp only if its rate is at most `round_basal(maxSafeBasal)`.
+
+### F-27 — When glucose is high, a running temp far above the cap can be left running (R1)
+Found by the re-review of the specifications (2026-12-09). In the high-BG branch
+(`determine-basal.js` lines 1169-1183), oref0 replaces the running temp only if its remaining
+insulin above basal, `duration × (rate − basal) / 60`, is at least `2 × insulinReq`.
+Otherwise, if the temp has more than 5 minutes left and `round_basal(request) ≤
+round_basal(running rate)`, it issues nothing ("temp … >~ req") and the temp keeps running.
+The running rate is never compared with `maxSafeBasal`. On oref0's test profile
+(`maxSafeBasal` 3.5 U/h), BG 300 rising, IOB 0:
+```
+node scripts/findings/f27.js
+→ F-27: PRESENT — 8 U/h with 30 min left: no temp | … temp 8 >~ r… || 40 U/h with 6 min left: no temp | … temp 40 >~ …
+```
+Proved in Lean on the faithful transcription for the 8 U/h case, with the input valid
+(`kept_temp_above_cap`, `LeanAID/Proofs/Findings.lean`). The amount of extra insulin is
+limited (below `2 × insulinReq`, itself at most `max_iob − IOB`), but the rate is not: with
+6 minutes left, 40 U/h is kept.
+oref0 never issues a rate above the cap itself (`rate_le_roundBasal_maxSafeBasal`), so such a
+temp must come from elsewhere: set by hand or by another app, or running when the settings
+were lowered. A pump's own maximum basal setting may refuse such a rate; this is not checked
+here. `LeanAID/Fixed` keeps oref0's behaviour here.
+Effect: needs a temp above the cap that oref0 did not set; the extra insulin delivered is
+bounded by `2 × insulinReq`, the rate is not.
+A fix would also require the running rate to be at most `round_basal(maxSafeBasal)` before
+keeping it.

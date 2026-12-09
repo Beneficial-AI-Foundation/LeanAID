@@ -54,4 +54,24 @@ theorem missing_max_basal_no_clamp :
     (determineBasal inp).rate = some 5.9 ∧ validInputB inp = false := by
   decide +kernel
 
+/-! ### F-27: a running temp far above the cap can be left running -/
+
+/-- **F-27.** Test profile (`maxSafeBasal` 3.5 U/h), BG 300 and rising, IOB 0, an
+    8 U/h temp running with 30 minutes left: the input is valid (`validInputB`), and
+    oref0 issues no rate and no error, so the 8 U/h temp keeps running. The high-BG
+    branch keeps any running temp at or above the request with more than 5 minutes left
+    unless its remaining insulin above basal is at least twice `insulinReq`
+    (determine-basal.js 1169-1183); the rate itself is not compared with `maxSafeBasal`. -/
+theorem kept_temp_above_cap :
+    let inp : DBInputs :=
+      { glucose_status := some { glucose := some 300, delta := some 10, short_avgdelta := some 10, long_avgdelta := some 10, date := some (.fin 1795003200000) }
+        currenttemp := some { duration := some 30, rate := some 8, temp := some "absolute" },
+        iob_data := some (.single { iob := some 0, activity := some 0 }),
+        profile := some reviewProfile, autosens_data := some { ratio := some 1 }, meal_data := some {},
+        clock := { now := 1795003200000 } }
+    validInputB inp = true ∧ getMaxSafeBasal reviewProfile = .fin (7/2) ∧
+    (determineBasal inp).rate = none ∧ (determineBasal inp).units = none ∧
+    (determineBasal inp).error = none := by
+  decide +kernel
+
 end LeanAID.Proofs

@@ -20,6 +20,7 @@ LeanAID.Proofs.cgm_unreliable_no_increase
 LeanAID.Proofs.cgm_unreliable_no_increase_dur
 LeanAID.Proofs.undated_glucose_max_rate
 LeanAID.Proofs.missing_max_basal_no_clamp
+LeanAID.Proofs.kept_temp_above_cap
 # Per-call results added by this branch
 LeanAID.Time.issued_temp_ok
 LeanAID.Proofs.rate_double

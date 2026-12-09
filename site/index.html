@@ -252,7 +252,7 @@ footer li { margin: 3px 0; }
     </div>
     <p class="note">For the corrected version, the rules "every rate it sets stays within the maximum" and "bad sensor data never adds insulin" are proved without the rounding and undated-reading exceptions above. The same fixes are written as patches to oref0's JavaScript, and give the same results as the Lean version. Some parts are not yet proved as intended; they are listed in <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FIXED.md">docs/FIXED.md</a>. Like the rest of LeanAID, the corrected version is research only and not for dosing insulin.</p>
     <details class="more">
-      <summary>Seven smaller observations</summary>
+      <summary>Eight smaller observations</summary>
       <ul class="limits">
         <li><b>No number at all.</b> With carbohydrates recorded but no time for the last meal, the program outputs an invalid rate (NaN) for 30 minutes.</li>
         <li><b>Negative insulin.</b> One insulin model counts a 10 U dose given 177 minutes ago as −0.002 U.</li>
@@ -260,6 +260,7 @@ footer li { margin: 3px 0; }
         <li><b>Test-suite notes.</b> 23 of 70 dosing tests are switched off, one passes only because of a typo, and the profile tests fail.</li>
         <li><b>A zero at the end of the schedule means no decisions.</b> If the last entry of the basal schedule is 0 U/h, oref0 finds no basal rate at any time of day and makes no decisions at all.</li>
         <li><b>A running rate can stay above a lowered maximum.</b> If the maximum drops while a temporary rate is running, for example when the scheduled basal changes, oref0 can leave that rate running if it is within about a quarter of the new maximum, until 20 minutes or less of it are left.</li>
+        <li><b>A high running rate can be left in place when glucose is high.</b> oref0 never sets a rate above the maximum itself, but one can be running, for example if it was set by hand. When glucose is high, oref0 leaves a running rate that is at least what it would ask for, without comparing it with the maximum: with a maximum of 3.5 U/h, it leaves 8 U/h running. Only the extra insulin is limited, to less than twice what oref0 computes is needed.</li>
         <li><b>Hidden state.</b> Handling a pump suspension changes shared data, so a recorded insulin rate can end up with a negative duration.</li>
       </ul>
     </details>
@@ -271,7 +272,7 @@ footer li { margin: 3px 0; }
     <h2>What is proved</h2>
     <p class="sub">Proved for every input that passes our validity checks, which do not yet limit every setting (for example the user's target glucose). The proofs are about what lean-oref0 sends to the pump each cycle, not the insulin the pump ends up delivering: a temporary rate left running, or cancelled, is covered only where a card says so.</p>
     <div class="props">
-      <div class="prop"><h3>Every rate it sets stays within the maximum <span class="tag ok">Proved, except rounding</span></h3><p>Rounding can go over by a tiny amount (see What we found); the corrected version has no such exception. Not covered: a temporary rate that is already running when the maximum drops (see the smaller observations), and an invalid rate, which oref0 can send in one rare case.</p></div>
+      <div class="prop"><h3>Every rate it sets stays within the maximum <span class="tag ok">Proved, except rounding</span></h3><p>Rounding can go over by a tiny amount (see What we found); the corrected version has no such exception. Not covered: a temporary rate that is already running, which oref0 can leave in place above the maximum (see the smaller observations), and an invalid rate, which oref0 can send in one rare case.</p></div>
       <div class="prop"><h3>No insulin when glucose is low <span class="tag ok">Proved</span></h3><p>If glucose is below oref0's low threshold and not rising, lean-oref0 sets a zero rate for 30 to 120 minutes, or keeps a zero rate that is already running, and gives no extra boluses. The threshold is computed from the user's target setting, which the proofs do not check. Not covered: readings oref0 treats as flat, and one rare case where the zero rate has no valid duration (fixed in the corrected version).</p></div>
       <div class="prop"><h3>No extra insulin when there is already enough <span class="tag ok">Proved</span></h3><p>Once the insulin in the body reaches the user's maximum, every rate lean-oref0 sets is at most the normal rate, adjusted for sensitivity, and it gives no extra boluses. Not covered: a temporary rate already running, which can be kept if it is up to about a quarter above that rate, and the scheduled rate that resumes after a temporary rate is cancelled.</p></div>
       <div class="prop"><h3>Bad sensor data never adds insulin <span class="tag ok">Proved, except undated readings</span></h3><p>Error codes, noisy readings, and readings more than about 12 minutes old never increase insulin: a running high rate is brought back to the scheduled rate, and a long zero rate is shortened to 30 minutes rather than cancelled. Readings with no date slip through (see What we found); the corrected version covers them too. A reading with no noise value counts as not noisy.</p></div>
@@ -355,7 +356,7 @@ footer li { margin: 3px 0; }
     <p class="sub">Numbers from <code>scripts/report.js</code>. Full write-up: <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/README.md">README</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/METHOD.md">METHOD</a> (how the agents worked), <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FINDINGS.md">FINDINGS</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/REQUIREMENTS.md">REQUIREMENTS</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/TRACEABILITY.md">TRACEABILITY</a>.</p>
     <div class="stats">
       <div class="stat"><b>52 / 59</b><span>generalizable oref0 unit tests (of 116 inventoried) proved as instances of general theorems</span></div>
-      <div class="stat"><b>317</b><span>theorems, no <code>sorry</code>, standard axioms only</span></div>
+      <div class="stat"><b>318</b><span>theorems, no <code>sorry</code>, standard axioms only</span></div>
       <div class="stat"><b>148 / 148</b><span>oref0 test calls reproduced exactly</span></div>
       <div class="stat"><b>24 / 24</b><span>planted bugs caught by the build (mutation testing)</span></div>
     </div>

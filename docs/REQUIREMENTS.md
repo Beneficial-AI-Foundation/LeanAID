@@ -47,8 +47,12 @@ rate by round_basal(maxSafeBasal), which can exceed maxSafeBasal by half a pump
 increment (F-04); `rate_le_maxSafeBasal_of_grid` gives R1 exactly when maxSafeBasal is on
 the pump grid. A NaN rate (`"rate": null`) is not bounded: oref0 can issue one (F-06).
 The bound is relative to the implementation's `getMaxSafeBasal` (mutation M04).
-R1 is about issued rates: when oref0 issues no rate and keeps the running temp, that temp
-can be up to about 1.25 × `round_basal(maxSafeBasal)` (F-26).
+R1 is about issued rates. When oref0 issues no rate, the running temp keeps running, and
+its rate is not bounded by `maxSafeBasal`: `setTempBasal` keeps a temp within 20 % of the
+request, so up to about 1.25 × `round_basal(maxSafeBasal)` (F-26); and the high-BG branch
+keeps any running temp at or above the request with more than 5 minutes left, as long as
+its remaining insulin above basal is below 2 × `insulinReq`, whatever its rate (F-27: an
+8 U/h temp is kept with `maxSafeBasal` 3.5).
 
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable

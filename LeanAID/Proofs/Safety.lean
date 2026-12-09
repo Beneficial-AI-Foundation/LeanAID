@@ -246,7 +246,7 @@ theorem maxSafeBasal_exists {p : Profile} (vp : ValidProfile p) :
     The bound is stated through oref0's own `getMaxSafeBasal`, which computes this
     formula; the theorem does not restate it (mutation M04, docs/MUTATION.md). It says
     nothing about a NaN rate (FINDINGS F-06), nor about a running temp that oref0 leaves
-    in place when it issues no rate (FINDINGS F-26). -/
+    in place when it issues no rate (FINDINGS F-26, F-27). -/
 theorem rate_le_roundBasal_maxSafeBasal {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
     (hp : inp.profile = some p) {M r : Rat} (hM : getMaxSafeBasal p = .fin M)
     (hr : (determineBasal inp).rate = some (.fin r)) :

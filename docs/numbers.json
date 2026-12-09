@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T13:19:29.035Z",
+ "generated": "2026-12-09T13:32:51.726Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -30,8 +30,8 @@
   ]
  },
  "theorems": {
-  "total": 317,
-  "headline": 100,
+  "total": 318,
+  "headline": 101,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_roundBasal_maxSafeBasal",
    "LeanAID.Proofs.rate_le_maxSafeBasal_of_grid",
@@ -54,6 +54,7 @@
    "LeanAID.Proofs.cgm_unreliable_no_increase_dur",
    "LeanAID.Proofs.undated_glucose_max_rate",
    "LeanAID.Proofs.missing_max_basal_no_clamp",
+   "LeanAID.Proofs.kept_temp_above_cap",
    "LeanAID.Time.issued_temp_ok",
    "LeanAID.Proofs.rate_double",
    "LeanAID.Time.p6_delivered_sched",
@@ -172,7 +173,7 @@
  },
  "linesOfLean": {
   "core": 3196,
-  "proofs": 4834,
+  "proofs": 4854,
   "spec": 107,
   "fixed": 3151
  }
