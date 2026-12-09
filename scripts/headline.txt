@@ -8,6 +8,11 @@ LeanAID.Proofs.smbInterval_r7
 LeanAID.Proofs.lastBolusAge_r7
 LeanAID.Proofs.microbolus_le_half_insulinReq
 LeanAID.Proofs.low_glucose_suspend_dur
+LeanAID.Proofs.low_glucose_suspend_54
+LeanAID.Proofs.thresholdOf_fin
+LeanAID.Proofs.low_min_bg_doses_at_45
+LeanAID.Proofs.resistance_lowers_threshold
+LeanAID.Proofs.noisy_no_multiplier_no_suspend
 LeanAID.Proofs.iob_at_max_formula
 LeanAID.Proofs.adjustedBasal_r11
 LeanAID.Proofs.cgmError_no_increase_dur

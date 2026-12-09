@@ -17,6 +17,8 @@ H2 and H4 are likewise restated with their limits written out (`microbolus_limit
 `SMBInterval` default 3 → 1, and the half-basal temp target default 160 → 200 each break
 only the new lemmas (`smbMaxBolus_r5`, `smbInterval_r7`, `adjustedBasal_r11`). M22 and
 removing the `autosens_max` cap on the temp-target ratio already broke earlier lemmas.
+M10 (lower the hypo threshold), a specification gap in the table, now breaks
+`thresholdOf_fin` (`low_glucose_suspend_54` writes the threshold out; checked by hand the same day).
 
 Columns: **safety theorem broke**: the proof of a headline theorem (`scripts/headline.txt`)
 or of a general theorem lifted from oref0's tests (`Proofs/Lifted.lean`) failed.

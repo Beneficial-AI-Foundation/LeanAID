@@ -123,7 +123,19 @@ which a pump rejects (F-23); it is never a duration of 0, which would cancel the
 running zero temp" means: a running temp with more than 20 minutes left whose rate is 0
 when it is a double, as every rate read from JSON is (F-16). `threshold` is computed from
 `min_bg`, which valid input does not bound: with a very low `min_bg` the threshold is low
-too, and the requirement then protects only below that threshold.
+too, and the requirement then protects only below that threshold (F-28: with `min_bg` 30,
+oref0 sends 1.65 U/h at 45 mg/dL).
+**At an absolute level** (`low_glucose_suspend_54`): if the profile's `min_bg` is at least
+69 mg/dL, `resistance_lowers_target` is off, and either the CGM noise is below 2 or
+`noisyCGMTargetMultiplier` is a number, then at any reading below 54 mg/dL that is not
+rising (`delta` and `short_avgdelta` not both positive) oref0 suspends as above. The
+threshold is written out (`thresholdOf_fin`), so a wrong formula (mutation M10) breaks the
+proof. Each condition is needed: `low_min_bg_doses_at_45` (F-28),
+`resistance_lowers_threshold` (threshold 51.5 with `min_bg` 100 and autosens ratio 15;
+there oref0 still set a zero temp through another branch), and
+`noisy_no_multiplier_no_suspend` (F-29: NaN threshold, NaN rate at 45 mg/dL). With exact
+arithmetic `min_bg ≥ 68` would suffice; the proof uses 69 to leave room for double
+rounding. These conditions are hypotheses of this one theorem, not of valid input.
 "Non-error" is oref0's own notion (lines 174-198): besides error codes and noise it
 excludes **flat data** (`delta` exactly 0 and both average deltas within ±1, above
 60 mg/dL), including the first reading after a gap of more than ~40 minutes, whose

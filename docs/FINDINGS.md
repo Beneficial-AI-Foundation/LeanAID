@@ -622,3 +622,41 @@ Effect: needs a temp above the cap that oref0 did not set; the extra insulin del
 bounded by `2 × insulinReq`, the rate is not.
 A fix would also require the running rate to be at most `round_basal(maxSafeBasal)` before
 keeping it.
+
+### F-28 — oref0 does not bound `min_bg`; with a low target it doses at 45 mg/dL (R8)
+Found by the review of the specifications (2026-12-09). The low-glucose suspend fires below
+`threshold = min_bg − 0.5 × (min_bg − 40)` (`determine-basal.js` line 329), and neither oref0
+nor our validity check bounds `min_bg`. On oref0's test profile with `min_bg` = `max_bg` = 30
+(threshold 35), BG 45 flat, IOB 0:
+```
+node scripts/findings/f28.js
+→ F-28: PRESENT — min_bg 30, BG 45: 1.65 U/h for 30 min || min_bg 100, BG 45: 0 U/h for 30 min
+```
+Proved in Lean on the faithful transcription, with the input valid (`low_min_bg_doses_at_45`,
+`LeanAID/Proofs/LowFloor.lean`; the rate is stated as above 1.6 U/h). The threshold also uses
+`min_bg` after oref0's adjustments: with `resistance_lowers_target` and an autosens ratio
+above 1, `min_bg` becomes `round((min_bg − 60) / ratio) + 60`, which tends to 60 as the ratio
+grows, so the threshold tends to 50 whatever the profile's `min_bg`
+(`resistance_lowers_threshold`: 51.5 for `min_bg` 100 and ratio 15, a valid input; there oref0
+still set a zero temp, through its eventual-BG branch).
+What is proved instead (`low_glucose_suspend_54`): with `min_bg ≥ 69`,
+`resistance_lowers_target` off, and noise below 2 or `noisyCGMTargetMultiplier` given (F-29),
+every reading below 54 mg/dL that is not rising gets the suspend. These are hypotheses of that
+theorem only; valid input is unchanged. `aid-lean determine-basal --safe` accepts the F-28 input. `LeanAID/Fixed` keeps oref0's behaviour here.
+
+### F-29 — Noisy CGM data without `noisyCGMTargetMultiplier` disables the low-glucose suspend (R8)
+Found while writing out the threshold for F-28 (2026-12-09). With `noise ≥ 2` (and below 3,
+which is a CGM error), oref0 multiplies the targets by
+`Math.max(1.1, profile.noisyCGMTargetMultiplier)` (lines 313-326). If the profile has no such
+setting, this is `NaN`, so `min_bg` and `threshold` are `NaN`, `bg < threshold` is false, and
+the suspend never fires. oref0's profile generator sets 1.3 by default
+(`lib/profile/index.js` line 67), so this needs a profile from elsewhere. Test profile, BG 45
+flat, noise 2:
+```
+node scripts/findings/f29.js
+→ F-29: PRESENT — no multiplier: NaN U/h for 30 min || multiplier 1.3: 0 U/h for 30 min
+```
+Proved in Lean with the input valid (`noisy_no_multiplier_no_suspend`). The NaN rate is the
+case of F-06 (a pump driver may reject or misread it); no zero temp is set. Our validity check
+accepts the input, and so does `aid-lean determine-basal --safe`. `LeanAID/Fixed` keeps oref0's behaviour here.
+

@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T14:18:01.942Z",
+ "generated": "2026-12-09T14:35:53.059Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -30,8 +30,8 @@
   ]
  },
  "theorems": {
-  "total": 335,
-  "headline": 101,
+  "total": 351,
+  "headline": 106,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_maxSafeBasal_formula",
    "LeanAID.Proofs.getMaxSafeBasal_r1",
@@ -42,6 +42,11 @@
    "LeanAID.Proofs.lastBolusAge_r7",
    "LeanAID.Proofs.microbolus_le_half_insulinReq",
    "LeanAID.Proofs.low_glucose_suspend_dur",
+   "LeanAID.Proofs.low_glucose_suspend_54",
+   "LeanAID.Proofs.thresholdOf_fin",
+   "LeanAID.Proofs.low_min_bg_doses_at_45",
+   "LeanAID.Proofs.resistance_lowers_threshold",
+   "LeanAID.Proofs.noisy_no_multiplier_no_suspend",
    "LeanAID.Proofs.iob_at_max_formula",
    "LeanAID.Proofs.adjustedBasal_r11",
    "LeanAID.Proofs.cgmError_no_increase_dur",
@@ -173,7 +178,7 @@
  },
  "linesOfLean": {
   "core": 3196,
-  "proofs": 5240,
+  "proofs": 5521,
   "spec": 107,
   "fixed": 3307
  }
