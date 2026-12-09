@@ -50,7 +50,7 @@ These are about one call of `determine_basal`. The run theorems use them.
   and every stored temp ends at most 120 minutes, or 30 minutes with a positive rate,
   after max(start, t0).
 - `low_glucose_no_smb`: a cycle with `LowCycle` adds no bolus to the pump log. It applies
-  `low_glucose_suspend` at one cycle.
+  `lgs_detail`, the lemma behind `low_glucose_suspend_dur`, at one cycle.
 - `p5_strict`: two accepted microboluses never have the same time.
 - `p1_dated`: let every reading have a positive finite recorded date (`DatedReadings r`).
   Then every cycle that increases insulin, at time t, uses a status with a finite date

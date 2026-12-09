@@ -12,7 +12,7 @@ minutes left and rate 0. This file lifts it to the modeled pump over time.
 **Definitions.**
 - `LowCycle c`: the cycle `c` enters oref0's low-glucose branch: its prelude succeeds, BG or
   `minGuardBG` is below `threshold`, and the first branch of the dose phase is not taken
-  (`doseFirstBranch`). Unlike `low_glucose_suspend`, it allows BG below `threshold` and
+  (`doseFirstBranch`). Unlike `low_glucose_suspend_dur`, it allows BG below `threshold` and
   rising.
 - `ZeroFrom env r t`: the stored temp at `t` has rate 0 and a deadline more than 20 minutes
   after `t`, and `rateAt env r k = 0` for every `k` in `[t, deadline)` such that no step in

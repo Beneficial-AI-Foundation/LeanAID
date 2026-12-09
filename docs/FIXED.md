@@ -66,14 +66,12 @@ above oref0's `getMaxSafeBasal` of the profile (`triggerF04_iff`).
 
 **Theorems** (`LeanAID/Fixed/Proofs/Rounding.lean`)
 - `determineBasalF04_eq`: without the trigger, the corrected result is oref0's.
-- `f04_fixed`: with the trigger, if `maxSafeBasal = M` is a double with `0 ≤ M ≤ 2^30`, the
-  corrected rate `r` satisfies `0 ≤ r ≤ M`, and duration and microbolus are oref0's.
-- `roundBasalDown_le`: `round_basal.down(M)` is between 0 and `M` (same conditions on `M`).
-- `roundBasalDown_grid`, `f04_fixed_step`: moreover `M ≤ r + 1/s + M/2^50 + 2^-90`, where
-  `1/s` is the pump step at `M`: the corrected rate is at most one step below `maxSafeBasal`
-  (up to double rounding), so the fix never under-doses by more than one step. Added after
-  the review of the corrected version: `f04_fixed` alone would also hold for a fix that
-  issued 0.
+- `f04_fixed_step`: with the trigger, if `maxSafeBasal = M` is a double with
+  `0 ≤ M ≤ 2^30`, the corrected rate `r` satisfies `0 ≤ r ≤ M` and
+  `M ≤ r + 1/s + M/2^50 + 2^-90`, where `1/s` is the pump step at `M`: it is at most one step
+  below `maxSafeBasal` (up to double rounding), so the fix never under-doses by more than one
+  step. Duration and microbolus are oref0's. `roundBasalDown_grid` states the same for
+  `round_basal.down` alone.
 - `f04_example`: `current_basal` 0.5, `max_basal` 0.83, BG 300 rising: oref0 issues 0.85,
   the corrected version 0.8 U/h.
 
@@ -95,13 +93,11 @@ outside the range of JavaScript dates (more than 8.64·10^15 ms from 1970). In `
 
 **Theorems** (`LeanAID/Fixed/Proofs/Undated.lean`)
 - `determineBasalF11_eq`: with a numeric date, the corrected result is oref0's.
-- `f11_fixed`: with the trigger (and a profile with `current_basal`), no microbolus, and the
-  rate is `round_basal(current_basal)` replacing a running temp above it, or 0, or none while
-  the running temp is not above it.
-- `f11_fixed_dur`: moreover with durations (`CgmSafe`, as `cgmError_no_increase_dur` for
-  oref0): a high temp is replaced for 30 minutes, a long zero temp is shortened to 30 minutes
-  and never cancelled. Added after the review of the corrected version: `f11_fixed` alone
-  would also hold for a fix that cancelled the zero temp.
+- `f11_fixed_dur`: with the trigger (and a profile with `current_basal`), the result
+  satisfies `CgmSafe`, as `cgmError_no_increase_dur` for oref0: no microbolus, and a running
+  temp above `round_basal(current_basal)` is replaced by it for 30 minutes, a running zero
+  temp of more than 30 minutes is shortened to 30 minutes (never cancelled), or nothing is
+  issued.
 - `f11_example`: the F-11 input of FINDINGS (BG 250 rising, no date): oref0 3.5 U/h, the
   corrected version no rate.
 
@@ -253,14 +249,26 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | rule | faithful version (`LeanAID.Proofs`) | corrected version (`LeanAID.Fixed`) |
 |---|---|---|
 | R1, R2 rate ceiling | `rate_le_roundBasal_maxSafeBasal`: valid input, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed`: `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition; issued rates only: a running temp above `maxSafeBasal` can still be kept, as in oref0 (F-26, F-27) |
-| R12 unreliable CGM data | `cgm_unreliable_no_increase`: error code, noise, flat, or a **dated** reading too old or in the future; not for undated readings (`undated_glucose_max_rate`) | `cgm_unreliable_no_increase_fixed`: the same, **and undated readings**, also with `max_basal` missing; no microbolus, no increase. With durations: `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`: a long zero temp is shortened, never cancelled; under the F-12 trigger a temp above `current_basal` can be cancelled) |
-| R12 (implementation condition) | `cgmError_no_increase` | `cgmError_no_increase_fixed` (the corrected check); with durations `cgmError_no_increase_fixed_dur` |
+| R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or in the future; not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
+| R12 (implementation condition) | `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
-| R8, R9 low-glucose suspend | `low_glucose_suspend`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command |
+| R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command |
 | R5, R6, R7 microbolus | `microbolus_limits` (valid input); `microbolus_le_half_insulinReq`, added later | `microbolus_limits_fixed` (`ValidInputFixed`): the same limits; no counterpart of `microbolus_le_half_insulinReq` yet |
 | R11 IOB at `max_iob` | `iob_at_max` | `iob_at_max_fixed`: the same |
-| R13 missing data | `missing_current_basal`, `missing_targets`, `missing_iob` | `missing_current_basal_fixed`; `missing_targets_fixed_err` and `missing_iob_full_fixed` (all IOB cases): oref0's error and no rate, with or without the F-12 trigger. The older `missing_targets_fixed` and `missing_iob_fixed` still state the first F-12 version's result ("no rate other than 0") and are kept unchanged |
+| R13 missing data | `missing_current_basal`, `missing_targets`, `missing_iob_full` | `missing_current_basal_fixed`, `missing_targets_fixed_err`, `missing_iob_full_fixed` (all IOB cases): oref0's error and no rate, with or without the F-12 trigger |
 | rates are doubles | `rate_double` | `rate_double_fixed` |
+
+**Superseded theorems deleted (2026-12-09).** After the reviews of the specifications, the
+theorems that a stronger theorem implies, and that a wrong implementation could satisfy, were
+deleted rather than kept beside their replacements. In the corrected version: `f04_fixed`
+(by `f04_fixed_step`), `f11_fixed` (by `f11_fixed_dur`), `cgmError_no_increase_fixed` and
+`cgm_unreliable_no_increase_fixed` (by their `_dur` versions; with them the lemma
+`cgm_capped`), `missing_targets_fixed` (by `missing_targets_fixed_err`), `missing_iob_fixed`
+(by `missing_iob_full_fixed`). In `LeanAID/Proofs`: `low_glucose_suspend`,
+`cgmError_no_increase`, `cgm_unreliable_no_increase` (by their `_dur` versions) and
+`missing_iob` (by `missing_iob_full`). Each replacement has the same hypotheses (for the two `missing_iob_full` theorems, weaker
+hypotheses that cover more cases) and a stronger conclusion. `roundBasalDown_le` remains as a lemma that `roundBasalDown_grid` uses;
+it is no longer listed as a headline theorem.
 
 **Statements changed by the second F-12 version** (every other statement of this section and
 of the per-finding sections is unchanged):
@@ -272,6 +280,7 @@ of the per-finding sections is unchanged):
 - `cgmError_no_increase_fixed`, `cgm_unreliable_no_increase_fixed`: a replaced high temp can
   be `round_basal.down(M)` for `M = getMaxSafeBasal (capOf p)`, the `maxSafeBasal` in use
   (`capOf p` is `p`, or the capped profile under the F-12 trigger); was `getMaxSafeBasal p`.
+  (Both were later replaced by their `_dur` versions and deleted; see below.)
 - `low_glucose_suspend_fixed`: `ValidInput inp` became `ValidInputFixed inp`, and its `pre`
   is the corrected prelude of `inputFixed inp` (the input actually evaluated) instead of
   `inp`. Without the F-12 trigger `inputFixed inp = inp`, so for those inputs it is the old
@@ -280,7 +289,7 @@ of the per-finding sections is unchanged):
   `refuseF12_units`, `uncapped_refuse`, `determineBasalFixed_units`; `uncapped_of_ok` became
   `uncapped_of_st` (no `maxSafeOk` hypothesis), `uncapped_ok` lost its `maxSafeOk`
   hypothesis. New: `fixed_of_ok`, `fixed_of_not12`, `fixed_of_trigger`, `inputFixed_of_*`,
-  `capOf`, `cgm_capped`, `uncapped_rateDbl`, `capRate_rateDbl`, and the lemmas of
+  `capOf`, `uncapped_rateDbl`, `capRate_rateDbl`, and the lemmas of
   `LeanAID/Fixed/Proofs/MaxBasalLgs.lean`.
 
 `roundBasal_overshoot`, `roundBasal_monotone` and `setTempBasal_rate_bound` are about
@@ -295,7 +304,9 @@ are not restated.
   `maxSafeBasal`), `f11_fixed_dur`, `cgmError_no_increase_fixed_dur` and
   `cgm_unreliable_no_increase_fixed_dur` (durations), `missing_targets_fixed_err` and
   `missing_iob_full_fixed` (oref0's error under the F-12 trigger too, and all IOB cases).
-  No earlier statement was changed. The items below that cite the review are still open.
+  The weaker theorems they superseded were then deleted, with their counterparts in
+  `LeanAID/Proofs` (see "Superseded theorems deleted" below). The items below that cite the
+  review are still open.
 - **No rate below 0 under the F-12 trigger** (R2) is not stated: `rate_le_maxSafeBasal_fixed`
   needs a numeric `maxSafeBasal`, and `f12_fixed` and `missing_max_basal_fixed` bound the rate
   only from above. Proving it needs oref0's dose-phase proof for the capped profile, which
@@ -328,7 +339,7 @@ are not restated.
   stale. No test fails on an input that does not trigger a patch. (The first F-12 version
   also broke 2 error-message tests; the second does not.)
 - **F-04, the fix works** needs `maxSafeBasal` to be a double in `[0, 2^30]`
-  (`f04_fixed`). Every number read from JSON is a double, and `maxSafeBasal ≤ max_basal`;
+  (`f04_fixed_step`). Every number read from JSON is a double, and `maxSafeBasal ≤ max_basal`;
   `ValidInput` gives both (V10). A negative `maxSafeBasal` has no grid rate below it; the
   F-04 step then leaves the result alone (the F-12 trigger holds for such profiles, and the
   cap becomes `current_basal`).
@@ -356,11 +367,12 @@ are not restated.
   `round_basal(current_basal)`, up to half a pump step above `current_basal`; Lean's
   `determineBasalF12` includes the F-04 step on the capped profile. The patched copy that is
   tested (`oref0-fixed`) has both.
-- **R12 for the corrected version** (`cgm_unreliable_no_increase_fixed`) has a slightly
-  different conclusion from oref0's: a replaced high temp can be
+- **R12 for the corrected version** (`cgm_unreliable_no_increase_fixed_dur`, `CgmSafeFixed`)
+  has a slightly different conclusion from oref0's (`CgmSafe`): a replaced high temp can be
   `round_basal.down(M)` instead of `round_basal(current_basal)` (F-04), where `M` is the
-  `maxSafeBasal` in use (`capOf p`), and when no rate is issued, the running temp is not above
-  `round_basal(current_basal)` or not above `current_basal`.
+  `maxSafeBasal` in use (`capOf p`); and under the F-12 trigger a running temp above
+  `current_basal` can be cancelled (rate 0, duration 0), which resumes `current_basal`, the
+  cap then in use.
 - **F-24, "the pieces cover the temp's whole time span"** is proved as a tiling
   (`splitTimespanF24_tiles`, `splitOne_parts`): every piece is kept or replaced by two
   contiguous parts whose durations are `d₁` and `d − d₁` in JavaScript arithmetic. No theorem

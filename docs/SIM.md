@@ -164,7 +164,7 @@ glucose. 12 were the first reading after a 45-minute dropout (glucose-get-last.j
 has no earlier reading in its windows and returns all deltas 0), 4 were a genuinely flat
 low CGM (e.g. child#009, day 6: 65, 65, 65 mg/dL with a 0.4 U/h temp running). Each
 episode ended at the next reading that differed (5–15 minutes). **No theorem is
-contradicted:** `low_glucose_suspend` assumes `dbPrelude` succeeds, and the prelude fails
+contradicted:** `low_glucose_suspend_dur` assumes `dbPrelude` succeeds, and the prelude fails
 on flat data (`cgmFlat`). The English text of R8 ("fresh, non-error reading") did not
 say so; it does now (REQUIREMENTS R8, FINDINGS F-18). The monitor checks the stronger
 statement on purpose.

@@ -20,7 +20,7 @@ Every run here is `build e e.init sc` for a script `sc` with strictly increasing
 - `undated_flat`: one run with undated readings issues neither a rate nor a bolus.
 - `i2_smbs`, `i2_fails`, `i2Run_I1`: microboluses whose own IOB exceeds `max_iob` (F-21).
 - `keepRun_cycle`, `keepRun_low`, `keepRun_temp`, `keepRun_zero`: a running zero temp that
-  oref0 leaves in place, the second case of `low_glucose_suspend`.
+  oref0 leaves in place, the second case of `low_glucose_suspend_dur`.
 
 None of these runs was replayed against oref0 in JavaScript: the pump history is encoded
 by `encodeAction`, not as ISO-timestamped records.
@@ -109,7 +109,7 @@ theorem zeroRun_zero (k : Int) (h1 : t0 + 10 * mn ≤ k) (h2 : k < t0 + 130 * mn
 200 mg/dL issues 3 U/h, which is `maxSafeBasal` for `prof`, for 30 minutes. `stale_1205`
 checks that a cycle 12.05 minutes after it issues neither a rate nor a bolus. The two ages lie
 on either side of the bound of 12.05 minutes in the hypothesis of
-`cgm_unreliable_no_increase` (F-16). -/
+`cgm_unreliable_no_increase_dur` (F-16). -/
 
 /-- Readings 180, 190, 200 mg/dL five minutes apart, dated if `dated`, then one accepted
     cycle `lag` ms after the last reading. -/

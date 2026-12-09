@@ -21,35 +21,6 @@ theorem determineBasal_cgmError {inp : DBInputs} {p : Profile} {gs : GlucoseStat
   unfold determineBasal dbPrelude
   simp [h1, h2, bind, Except.bind]
 
-/-- **H5a (R12).** If the glucose reading is an error code (≤ 10 or 38), noisy
-    (noise ≥ 3), stale or from the future, or flat, then oref0 never issues a
-    microbolus and never increases insulin: it replaces a running temp *above*
-    the scheduled basal by the scheduled basal, or sets/keeps a zero temp, or
-    issues nothing while the running temp is not above the scheduled basal. -/
-theorem cgmError_no_increase {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
-    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
-    (herr : cgmError (gluVals (.fin inp.clock.now) gs) = true) :
-    let r := determineBasal inp
-    r.units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        r.rate = some (profileCurrentBasal p)) ∨
-     r.rate = some 0 ∨
-     (r.rate = none ∧ ∀ ct, inp.currenttemp = some ct → (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by
-  simp only
-  rw [determineBasal_cgmError hp hcb hgs herr]
-  unfold cgmResult
-  cases hct : inp.currenttemp with
-  | none => exact ⟨rfl, Or.inr (Or.inr ⟨rfl, by simp⟩)⟩
-  | some ct =>
-    simp only
-    by_cases h1 : (ct.rate.js >ʲ profileCurrentBasal p) = true
-    · rw [if_pos h1]; exact ⟨rfl, Or.inl ⟨ct, rfl, h1, rfl⟩⟩
-    · rw [if_neg h1]
-      split
-      · exact ⟨rfl, Or.inr (Or.inl rfl)⟩
-      · refine ⟨rfl, Or.inr (Or.inr ⟨rfl, ?_⟩)⟩
-        intro ct' hct'; cases hct'; simpa using h1
-
 /-- What oref0 does on unusable CGM data, with durations (R12): no microbolus, and
     exactly one of
     - a running temp above the scheduled basal is replaced by the scheduled basal for
@@ -69,10 +40,11 @@ def CgmSafe (inp : DBInputs) (p : Profile) (r : Result) : Prop :=
       (ct.rate.js >ʲ profileCurrentBasal p) = false ∧
       (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = false))
 
-/-- **H5a (R12) with durations.** Under the hypotheses of `cgmError_no_increase`,
+/-- **H5a (R12) with durations.** If the profile has `current_basal` and oref0's CGM check
+    `cgmError` fires,
     oref0's result satisfies `CgmSafe`: in particular a long zero temp is shortened to
     30 minutes, never cancelled (a cancel would resume the scheduled basal).
-    `cgmError_no_increase` states only the rates, so a cancel would also satisfy it. -/
+    (A statement about the rates alone would also be satisfied by a cancel.) -/
 theorem cgmError_no_increase_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
     (herr : cgmError (gluVals (.fin inp.clock.now) gs) = true) :
@@ -117,17 +89,6 @@ theorem missing_targets {inp : DBInputs} {p : Profile} {g : GluVals}
   unfold determineBasal dbPrelude
   simp [hp, hg, this, bind, Except.bind, Result.err]
 
-/-- **H5b (R13).** With usable CGM data and targets, missing IOB data gives an
-    error and no command. For IOB data that lacks a field, see `missing_iob_full`. -/
-theorem missing_iob {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
-    (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
-    (h : inp.iob_data = none) :
-    (determineBasal inp).error = some "Error: iob_data undefined. " ∧
-    (determineBasal inp).rate = none ∧ (determineBasal inp).units = none := by
-  have : stIob inp = .error (Result.err "Error: iob_data undefined. ") := by simp [stIob, h]
-  unfold determineBasal dbPrelude
-  simp [hp, hg, ht, this, bind, Except.bind, Result.err]
-
 /-- The IOB data is missing, or unusable as oref0 reads it (lines 350-364): no
     `iob_data`; a single IOB object without its `iob` or `activity` field; an array of
     at most one element (oref0 then reads `.activity` of the array itself); or an
@@ -156,7 +117,7 @@ theorem stIob_missing {inp : DBInputs} (h : IobMissing inp) :
 
 /-- **H5b (R13), all IOB cases.** With usable CGM data and targets, IOB data that is
     missing or lacks a field oref0 needs (`IobMissing`) gives an error and no command.
-    `missing_iob` is the case of no `iob_data` at all. "No command" leaves any running
+    "No command" leaves any running
     temp in place. -/
 theorem missing_iob_full {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
     (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
@@ -476,35 +437,16 @@ theorem lgs_detail {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpre : db
     obtain ⟨ctDur, x, hc, rest⟩ := rest
     exact ⟨ctDur, x, by rw [hct, hc], rest⟩
 
-/-- **H3 (R8, R9): low glucose suspend.** For valid input, once the prelude has
-    succeeded (fresh, non-error CGM data, targets and IOB present): if BG or the
-    predicted `minGuardBG` is below oref0's `threshold`, and BG is not both below
-    `threshold` and rising (`minDelta > 0`), then oref0 issues no microbolus and
-    either sets a zero temp or leaves a running zero temp in place (more precisely:
-    a running temp whose rate is 0 if it is a double, as every rate read from JSON
-    is; see `keepRunning_zero`). The duration is stated in `low_glucose_suspend_dur`. -/
-theorem low_glucose_suspend {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpre : dbPrelude inp = .ok pre)
-    (hlow : (pre.bg <ʲ pre.threshold) = true ∨ ((dbPredict inp pre).minGuardBG <ʲ pre.threshold) = true)
-    (hnotrising : (pre.bg <ʲ pre.threshold) = false ∨ (pre.minDelta >ʲ 0) = false) :
-    (determineBasal inp).units = none ∧
-    ((determineBasal inp).rate = some 0 ∨
-     ((determineBasal inp).rate = none ∧
-       ∃ c x, inp.currenttemp = some c ∧ c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) := by
-  obtain ⟨hu, h⟩ := lgs_detail hv hpre hlow (doseFirstBranch_of_not_rising hnotrising)
-  refine ⟨hu, ?_⟩
-  rcases h with ⟨hr, -⟩ | ⟨hr, -, c, -, x, hc, -, -, hcr, hx⟩
-  · exact Or.inl hr
-  · exact Or.inr ⟨hr, c, x, hc, hcr, hx⟩
-
-/-- **H3 (R8, R9) with the duration.** Under the hypotheses of `low_glucose_suspend`,
+/-- **H3 (R8, R9) with the duration.** For valid input whose prelude succeeds, if BG or
+    `minGuardBG` is below oref0's `threshold` and BG is not both below it and rising,
     oref0 issues no microbolus and either
     - sets a zero temp whose duration is a whole number of minutes in [30, 120], or NaN
       (FINDINGS F-23; a pump rejects it), so never a duration of 0, which would cancel
       the temp and resume the scheduled basal; or
     - issues no rate and no duration, and leaves in place a running temp with more than
       20 minutes left whose rate is 0 if it is a double.
-    `low_glucose_suspend` states only the rate, so a cancel (rate 0, duration 0) would
-    also satisfy it. `threshold` is oref0's, computed from `min_bg`, which valid input
+    (A statement about the rate alone would also be satisfied by a cancel, rate 0 and
+    duration 0.) `threshold` is oref0's, computed from `min_bg`, which valid input
     does not bound. -/
 theorem low_glucose_suspend_dur {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
     (hpre : dbPrelude inp = .ok pre)
@@ -576,49 +518,7 @@ theorem stale_of_clip {now n : Int} {gs : GlucoseStatus}
     right; show (JsNum.fin (rts _ 10) <ʲ JsNum.fin (-5)) = true
     simp; grind
 
-/-- **H5a (R12), with independent hypotheses.** If the glucose reading is an error
-    code (BG ≤ 10 or BG = 38), or noise ≥ 3, or the reading is dated and at least
-    12.05 minutes old or more than 5.05 minutes in the future, or oref0's flat-data
-    condition holds, then oref0 issues no microbolus and never increases insulin.
-    (The 0.05-minute margin is oref0's rounding of the age to 0.1 minute.)
-
-    NOT covered: a reading with **no `date`** (or a non-numeric one) is never treated
-    as stale (F-11, `undated_glucose_max_rate`), and a NaN `noise` is never treated as
-    noisy. Such readings get the full dosing decision. -/
-theorem cgm_unreliable_no_increase {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
-    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
-    (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
-            (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
-            (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
-              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
-            cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
-    let r := determineBasal inp
-    r.units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        r.rate = some (profileCurrentBasal p)) ∨
-     r.rate = some 0 ∨
-     (r.rate = none ∧ ∀ ct, inp.currenttemp = some ct → (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by
-  apply cgmError_no_increase hp hcb hgs
-  unfold cgmError
-  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, h⟩ | h
-  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
-      unfold cgmBad gluVals; simp only [hb, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.le_fin, JsNum.seq_fin, decide_eq_true_eq, Bool.or_eq_true]
-      rcases h with h | h
-      · left; left; exact h
-      · left; right; exact h
-    simp [this]
-  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
-      unfold cgmBad gluVals; simp only [hn, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.ge_fin, decide_eq_true_eq, Bool.or_eq_true]
-      right; exact h
-    simp [this]
-  · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
-      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int])
-      have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
-      rwa [hz] at h
-    simp [this]
-  · simp [h]
-
-/-- The input-level conditions of `cgm_unreliable_no_increase` imply oref0's `cgmError`
+/-- The input-level conditions of `cgm_unreliable_no_increase_dur` imply oref0's `cgmError`
     (the same derivation as in that theorem). -/
 theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
@@ -646,8 +546,11 @@ theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     simp [this]
   · simp [h]
 
-/-- **H5a (R12), with independent hypotheses and durations.** Under the hypotheses of
-    `cgm_unreliable_no_increase`, oref0's result satisfies `CgmSafe`: no microbolus; a
+/-- **H5a (R12), with independent hypotheses and durations.** If the glucose reading is an error
+    code (BG ≤ 10 or BG = 38), or noise ≥ 3, or the reading is dated and at least 12.05
+    minutes old or more than 5.05 minutes in the future (the margin is oref0's rounding of
+    the age to 0.1 minute), or oref0's flat-data condition holds,
+    oref0's result satisfies `CgmSafe`: no microbolus; a
     running temp above the scheduled basal is replaced by the scheduled basal for 30
     minutes; a running zero temp of more than 30 minutes is shortened to 30 minutes, not
     cancelled; otherwise nothing is issued. The same exceptions apply: undated readings

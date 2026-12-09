@@ -8,12 +8,12 @@ import LeanAID.Proofs.Findings
 * `triggerF04_iff`: what the trigger says, in plain terms.
 * `determineBasalF04_eq` (**nothing else changed**): without the trigger, the fixed result
   is oref0's result. No hypothesis.
-* `roundBasalDown_le`: `round_basal.down m` is between 0 and `m` (for `0 ≤ m ≤ 2^30`, a
+* `roundBasalDown_le` (a step for the next item): `round_basal.down m` is between 0 and `m` (for `0 ≤ m ≤ 2^30`, a
   double).
-* `f04_fixed` (**the fix works**): when the trigger holds, the fixed rate is between 0 and
-  `maxSafeBasal`, and the duration and microbolus are oref0's.
-* `roundBasalDown_grid`, `f04_fixed_step`: moreover the fixed rate is at most one pump step
-  below `maxSafeBasal` (up to double rounding).
+* `f04_fixed_step` (**the fix works**): when the trigger holds, the fixed rate is between 0
+  and `maxSafeBasal` and at most one pump step below it, and the duration and microbolus are
+  oref0's.
+* `roundBasalDown_grid`: the same one-step bound for `round_basal.down` alone.
 * `f04_example`: the example of FINDINGS F-04 through `determine_basal`.
 -/
 
@@ -188,30 +188,6 @@ theorem roundBasalDown_grid {M : Rat} (m : Option String) (hd : rd M = M) (h0 : 
   · cases hr
     rcases hs' with e | e | e <;> subst e <;> grind
 
-/-- **F-04, the fix works.** If oref0 issues a rate above `maxSafeBasal = M` (the trigger),
-    where `M` is a double with `0 ≤ M ≤ 2^30`, then the fixed result issues a rate `r` with
-    `0 ≤ r ≤ M`, and its duration and microbolus are oref0's. (Every number read from JSON is
-    a double, and `M ≤ max_basal`; `ValidInput` gives both, V10.) -/
-theorem f04_fixed {inp : DBInputs} (ht : TriggerF04 inp) {p : Profile} (hp : inp.profile = some p) {M : Rat}
-    (hM : getMaxSafeBasal p = .fin M) (hd : rd M = M) (h0 : 0 ≤ M) (h1 : M ≤ 2 ^ 30) :
-    ∃ r, (determineBasalF04 inp).rate = some (.fin r) ∧ 0 ≤ r ∧ r ≤ M ∧
-      (determineBasalF04 inp).duration = (determineBasal inp).duration ∧
-      (determineBasalF04 inp).units = (determineBasal inp).units := by
-  obtain ⟨p', x, hp', hx, hgt⟩ := (triggerF04_iff inp).1 ht
-  rw [hp] at hp'; cases hp'
-  obtain ⟨r, hr, r0, r1⟩ := roundBasalDown_le p.model hd h0 h1
-  have e : determineBasalF04 inp = { (determineBasal inp).addReason ("; " ++ JsFmt.numToString x ++
-      "U/hr is above maxSafeBasal " ++ JsFmt.numToString (getMaxSafeBasal p) ++ ": setting " ++
-      JsFmt.numToString (roundBasalDown (getMaxSafeBasal p) p.model) ++ "U/hr")
-      with rate := some (roundBasalDown (getMaxSafeBasal p) p.model) } := by
-    have hge : (getMaxSafeBasal p ≥ʲ 0) = true := by rw [hM]; simpa using h0
-    unfold determineBasalF04 capRate
-    rw [hp]
-    simp only [hx, hgt, hge, Bool.and_self, ite_true]
-  rw [e]
-  refine ⟨r, ?_, r0, r1, rfl, rfl⟩
-  simp only [hM, hr]
-
 /-- The F-04 example (FINDINGS) through `determine_basal`: `current_basal` 0.5,
     `max_basal` 0.83, BG 300 and rising. oref0 issues 0.85 U/h above `maxSafeBasal` 0.83;
     the fixed version issues 0.8 U/h. -/
@@ -297,9 +273,12 @@ theorem capRate_duration (p : Profile) (r : Result) : (capRate p r).duration = r
   · rfl
 
 /-- **F-04, the fix issues the largest grid rate below the cap (up to double rounding).**
-    Under the hypotheses of `f04_fixed`, the fixed rate `r` satisfies `0 ≤ r ≤ M` and is at
+    If oref0 issues a rate above `maxSafeBasal = M` (the trigger), where `M` is a double with
+    `0 ≤ M ≤ 2^30` (every number read from JSON is a double, and `M ≤ max_basal`; `ValidInput`
+    gives both, V10), the fixed rate `r` satisfies `0 ≤ r ≤ M` and is at
     most one pump step `1/s` below `M`, where `s` is `round_basal`'s scale at `M`. So the fix
-    cannot under-dose by more than one step (`f04_fixed` alone would allow rate 0). -/
+    cannot under-dose by more than one step (`0 ≤ r ≤ M` alone would allow rate 0). Duration
+    and microbolus are oref0's. -/
 theorem f04_fixed_step {inp : DBInputs} (ht : TriggerF04 inp) {p : Profile} (hp : inp.profile = some p) {M : Rat}
     (hM : getMaxSafeBasal p = .fin M) (hd : rd M = M) (h0 : 0 ≤ M) (h1 : M ≤ 2 ^ 30) :
     ∃ r, (determineBasalF04 inp).rate = some (.fin r) ∧ 0 ≤ r ∧ r ≤ M ∧

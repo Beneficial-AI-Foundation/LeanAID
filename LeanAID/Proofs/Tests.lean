@@ -163,9 +163,12 @@ theorem DB_23_test :
   decide +kernel
 
 theorem DB_23_general : (determineBasal DetermineBasalData.c13.input).units = none ∧
-    ((determineBasal DetermineBasalData.c13.input).rate = some 0 ∨ ((determineBasal DetermineBasalData.c13.input).rate = none ∧
-      ∃ c x, DetermineBasalData.c13.input.currenttemp = some c ∧ c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
-  low_glucose_suspend (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
+    (((determineBasal DetermineBasalData.c13.input).rate = some 0 ∧ ∃ D, (determineBasal DetermineBasalData.c13.input).duration = some D ∧
+        (D = .nan ∨ ∃ q : Int, D = .fin q ∧ 30 ≤ q ∧ q ≤ 120)) ∨
+     ((determineBasal DetermineBasalData.c13.input).rate = none ∧ (determineBasal DetermineBasalData.c13.input).duration = none ∧
+       ∃ c ctDur x, DetermineBasalData.c13.input.currenttemp = some c ∧ c.duration = some (.fin ctDur) ∧ 20 < ctDur ∧
+         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
+  low_glucose_suspend_dur (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
 
 /-- DB-24: should low temp when LOW w/ negative IOB -/
 theorem DB_24_test :
@@ -175,9 +178,12 @@ theorem DB_24_test :
   decide +kernel
 
 theorem DB_24_general : (determineBasal DetermineBasalData.c14.input).units = none ∧
-    ((determineBasal DetermineBasalData.c14.input).rate = some 0 ∨ ((determineBasal DetermineBasalData.c14.input).rate = none ∧
-      ∃ c x, DetermineBasalData.c14.input.currenttemp = some c ∧ c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
-  low_glucose_suspend (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
+    (((determineBasal DetermineBasalData.c14.input).rate = some 0 ∧ ∃ D, (determineBasal DetermineBasalData.c14.input).duration = some D ∧
+        (D = .nan ∨ ∃ q : Int, D = .fin q ∧ 30 ≤ q ∧ q ≤ 120)) ∨
+     ((determineBasal DetermineBasalData.c14.input).rate = none ∧ (determineBasal DetermineBasalData.c14.input).duration = none ∧
+       ∃ c ctDur x, DetermineBasalData.c14.input.currenttemp = some c ∧ c.duration = some (.fin ctDur) ∧ 20 < ctDur ∧
+         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
+  low_glucose_suspend_dur (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
 
 /-- DB-25: should temp to 0 when LOW w/ no IOB -/
 theorem DB_25_test :
@@ -187,9 +193,12 @@ theorem DB_25_test :
   decide +kernel
 
 theorem DB_25_general : (determineBasal DetermineBasalData.c15.input).units = none ∧
-    ((determineBasal DetermineBasalData.c15.input).rate = some 0 ∨ ((determineBasal DetermineBasalData.c15.input).rate = none ∧
-      ∃ c x, DetermineBasalData.c15.input.currenttemp = some c ∧ c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
-  low_glucose_suspend (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
+    (((determineBasal DetermineBasalData.c15.input).rate = some 0 ∧ ∃ D, (determineBasal DetermineBasalData.c15.input).duration = some D ∧
+        (D = .nan ∨ ∃ q : Int, D = .fin q ∧ 30 ≤ q ∧ q ≤ 120)) ∨
+     ((determineBasal DetermineBasalData.c15.input).rate = none ∧ (determineBasal DetermineBasalData.c15.input).duration = none ∧
+       ∃ c ctDur x, DetermineBasalData.c15.input.currenttemp = some c ∧ c.duration = some (.fin ctDur) ∧ 20 < ctDur ∧
+         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
+  low_glucose_suspend_dur (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))
 
 /-- DB-26: should low-temp when eventualBG < min_bg -/
 theorem DB_26_test :
@@ -359,16 +368,11 @@ theorem DB_44_test :
   decide +kernel
 
 theorem DB_44_general : ∀ p gs, DetermineBasalData.c31.input.profile = some p → DetermineBasalData.c31.input.glucose_status = some gs →
-    (determineBasal DetermineBasalData.c31.input).units = none ∧
-    ((∃ ct, DetermineBasalData.c31.input.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        (determineBasal DetermineBasalData.c31.input).rate = some (profileCurrentBasal p)) ∨
-     (determineBasal DetermineBasalData.c31.input).rate = some 0 ∨
-     ((determineBasal DetermineBasalData.c31.input).rate = none ∧ ∀ ct, DetermineBasalData.c31.input.currenttemp = some ct →
-        (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by
+    CgmSafe DetermineBasalData.c31.input p (determineBasal DetermineBasalData.c31.input) := by
   intro p gs hp hgs
   have hp' := hp; have hgs' := hgs
   injection hp with hp; injection hgs with hgs; subst hp; subst hgs
-  exact cgmError_no_increase hp' (by decide +kernel) hgs' (by decide +kernel)
+  exact cgmError_no_increase_dur hp' (by decide +kernel) hgs' (by decide +kernel)
 
 /-- DB-45: should cancel high-temp when bg < 30 (Dexcom is in ???) -/
 theorem DB_45_test :
@@ -378,16 +382,11 @@ theorem DB_45_test :
   decide +kernel
 
 theorem DB_45_general : ∀ p gs, DetermineBasalData.c32.input.profile = some p → DetermineBasalData.c32.input.glucose_status = some gs →
-    (determineBasal DetermineBasalData.c32.input).units = none ∧
-    ((∃ ct, DetermineBasalData.c32.input.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        (determineBasal DetermineBasalData.c32.input).rate = some (profileCurrentBasal p)) ∨
-     (determineBasal DetermineBasalData.c32.input).rate = some 0 ∨
-     ((determineBasal DetermineBasalData.c32.input).rate = none ∧ ∀ ct, DetermineBasalData.c32.input.currenttemp = some ct →
-        (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by
+    CgmSafe DetermineBasalData.c32.input p (determineBasal DetermineBasalData.c32.input) := by
   intro p gs hp hgs
   have hp' := hp; have hgs' := hgs
   injection hp with hp; injection hgs with hgs; subst hp; subst hgs
-  exact cgmError_no_increase hp' (by decide +kernel) hgs' (by decide +kernel)
+  exact cgmError_no_increase_dur hp' (by decide +kernel) hgs' (by decide +kernel)
 
 /-- DB-46: profile should contain min_bg,max_bg -/
 theorem DB_46_test :

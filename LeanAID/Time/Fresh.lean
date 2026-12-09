@@ -42,7 +42,7 @@ microbolus or a rate above `profileCurrentBasal`.
   reading with a truthy value whose true age lies in `(−5.05 min − 1 ms − δ, 12.05 min + δ)`.
 
 `p1_dated` does not need `AutosensOk`. Its stale check is `stale_of_clip`, the lemma behind
-`cgm_unreliable_no_increase`, applied to `⌊d⌋` because oref0 floors the date.
+`cgm_unreliable_no_increase_dur`, applied to `⌊d⌋` because oref0 floors the date.
 
 **Limitations.** The run model's entries carry only a value and a recorded date: no `sgv`,
 device, noise or type. The theorems therefore do not cover general Nightscout input. Dates
@@ -355,10 +355,10 @@ theorem p1_dated {env : Env} {r : Run Event} (hl : Legal env r) (he : ValidEnv e
       · right; grind
       · left; grind
     have herr : cgmError (gluVals (.fin c.inp.clock.now) gs) = true := by simp [cgmError, hst]
-    obtain ⟨hu, hr⟩ := cgmError_no_increase lc.profile hcbs hgs herr
+    obtain ⟨hu, hr⟩ := cgmError_no_increase_dur lc.profile hcbs hgs herr
     rw [← hres] at hu hr
     apply noinc hu
-    rcases hr with ⟨ct, -, -, hr⟩ | hr | ⟨hr, -⟩
+    rcases hr with ⟨ct, -, -, hr, -⟩ | ⟨ct, -, -, -, -, hr, -⟩ | ⟨hr, -, -⟩
     · exact Or.inl hr
     · exact Or.inr (Or.inl hr)
     · exact Or.inr (Or.inr hr)

@@ -27,7 +27,7 @@ How common (`scripts/findings/f04-search.js`): with scheduled basals on the pump
 combinations (40 % of those where `max_basal` is the binding limit); never when
 `max_basal` is a multiple of 0.1 U/h. Overshoot at most 0.02 U/h in these ranges.
 **Fix** (docs/FIXED.md): `LeanAID/Fixed/Rounding.lean` and `scripts/fixes/F-04.patch` issue
-`round_basal.down(maxSafeBasal)` instead of a rate above `maxSafeBasal`; `f04_fixed`.
+`round_basal.down(maxSafeBasal)` instead of a rate above `maxSafeBasal`; `f04_fixed_step`.
 
 ### F-05 — The SMB low temp is not clamped to `maxSafeBasal`
 The SMB branch returns `rate = round(basal × durationReq/30, 2)` directly (line 1155),
@@ -128,7 +128,7 @@ node -e '…determine_basal({glucose:250,delta:5,short_avgdelta:5,long_avgdelta:
 ```
 Proved: `undated_glucose_max_rate` (both the 3.5 U/h result and the stale refusal when
 dated) and `undated_never_stale` (no undated reading is ever stale). R12 is therefore
-stated only for dated readings (`cgm_unreliable_no_increase`). `aid-lean --safe` refuses
+stated only for dated readings (`cgm_unreliable_no_increase_dur`). `aid-lean --safe` refuses
 undated readings (DESIGN, "What `aid-lean --safe` rejects").
 **In a closed loop** (`docs/SIM.md`, 30 patients × 2 days, the last reading repeated
 without a date during two 45-minute dropouts a day): no harm. The repeated reading has
@@ -136,7 +136,7 @@ delta 0, so oref0's flat-CGM check (F-18) catches it and no temp is raised; agai
 plain dropout, mean BG +0.2 mg/dL and insulin −0.05 U/day on average. The F-11 input
 above (an undated reading with non-zero deltas) did not arise in this scenario.
 **Fix** (docs/FIXED.md): `LeanAID/Fixed/Undated.lean` and `scripts/fixes/F-11.patch` treat a
-reading as stale unless `minAgo <= 12 && minAgo >= -5`; `f11_fixed`.
+reading as stale unless `minAgo <= 12 && minAgo >= -5`; `f11_fixed_dur`.
 
 ### F-12 — Without `max_basal` / `max_daily_basal` the clamp does not apply (R14)
 `getMaxSafeBasal` is `Math.min(max_basal, 3·max_daily_basal, 4·current_basal)`; with
@@ -229,7 +229,7 @@ the inputs to be doubles. Every statement that changed, and why:
 | all safety theorems (via `ValidProfile`) | V1, V2 as numbers | V10 added: `current_basal` and `max_basal` are doubles (`rd x = x`), `max_basal ≤ 2^30` U/h | `rd(1 · cb) ≥ cb` needs `cb` to be a double; `round_basal` is idempotent only below a bound. Every number parsed from JSON is a double; 2^30 U/h is not a restriction in practice |
 | V5 (`autosens_max`) | `n/100` | the double nearest `n/100`, `0 ≤ n ≤ 2^40` | 0.01 steps are not doubles |
 | `microbolus_limits` (H2) | `u ≤ maxBolus`, `iob + u ≤ max_iob` | `u ≤ maxBolus + maxBolus/2^50 + 2^-90`, `iob + u ≤ max_iob + (max_iob − iob)/2^44 + 2^-79` | in doubles `floor(y·k)/k` can round one ulp above `y` (`k` = 1/bolus_increment is itself rounded), and `max_iob − iob` is rounded. The excess is below 10⁻¹² U for any realistic `max_iob` |
-| `low_glucose_suspend` (H3) | a running temp left in place has rate 0 | its rate `x` satisfies `rd x = x → x = 0` | the "close enough" test `0.8·x ≤ 0 ≤ 1.2·x` in doubles also accepts non-double rationals with \|x\| < 2^-1074; the only double among them is 0 |
+| `low_glucose_suspend_dur` (H3) | a running temp left in place has rate 0 | its rate `x` satisfies `rd x = x → x = 0` | the "close enough" test `0.8·x ≤ 0 ≤ 1.2·x` in doubles also accepts non-double rationals with \|x\| < 2^-1074; the only double among them is 0 |
 | `roundBasal_overshoot` (H6) | `rbR M ≤ M + 1/40` (or `+ 1/20` from 10 U/h) | needs `0 ≤ M`; bound `+ (M+1)/2^50` | `M · scale` and the quotient are rounded |
 | `rate_can_exceed_maxSafeBasal` (F-04) | 0.83 → 0.85 | the doubles nearest 0.83 and 0.85 | same counterexample, values as doubles |
 | `roundBasal_nearest` (DB-01..05) | `|rts·s − x·s| ≤ 1/2` | needs `0 ≤ x`; `±(x·s+1)/2^50`; lower bound `≤` instead of `<` | rounding of `x·s` and the quotient |
@@ -240,7 +240,7 @@ the inputs to be doubles. Every statement that changed, and why:
 | internal: `DoseHyp.hbgrid`, `smbLowTemp_bound` | basal is `k/40` | basal is the double nearest `n/s`, `s ∈ {10,20,40}`; the SMB duration is an integer | 0.025 is not a double; the bound `round(basal·d/30, 2) ≤ basal` is re-proved by an error analysis |
 
 Unchanged: H1 (`rate_le_roundBasal_maxSafeBasal`, `rate_le_maxSafeBasal_of_grid`), H4
-(`iob_at_max`), H5 (`cgmError_no_increase`, `cgm_unreliable_no_increase` with the same
+(`iob_at_max`), H5 (`cgmError_no_increase_dur`, `cgm_unreliable_no_increase_dur` with the same
 12.05 / −5.05 minute hypotheses, proved by monotonicity of rounding and kernel evaluation
 at the threshold), `missing_*`, `undated_glucose_max_rate`, `missing_max_basal_no_clamp`,
 `setTempBasal_rate_bound`, `roundBasal_monotone`. All are proved for the double model.
@@ -283,7 +283,7 @@ with a non-zero basal running:
   61-63; a neutral 0.4 U/h temp is left running for 15 minutes.
 These 16 are oref0-arm decisions; the paired aid-lean runs made the same 13 (the 7-day
 run's aid-lean twin was discarded at the 12-hour deadline), so the monitor counted 29 R8
-violations in all. **This is not a counterexample to a theorem:** `low_glucose_suspend` assumes `dbPrelude inp = .ok
+violations in all. **This is not a counterexample to a theorem:** `low_glucose_suspend_dur` assumes `dbPrelude inp = .ok
 pre`, and the prelude fails on `cgmFlat` (part of `cgmError`). But REQUIREMENTS R8/R9 said
 only "fresh, non-error glucose reading", which a reader takes as excluding error codes,
 not flat data; the text now states the exclusion. Consequence in these runs: small (each
@@ -407,7 +407,7 @@ another source. `undated_flat` is one run, not a general theorem.
   covered, and `Legal` puts no condition on that history: with initial records out of date
   order, oref0's record scan skips the newer one.
 - `low_glucose_pump` assumes `InitDouble env`: the initial temp, if any, has a double rate.
-  `low_glucose_suspend` concludes that a running temp left in place has rate 0 only for a
+  `low_glucose_suspend_dur` concludes that a running temp left in place has rate 0 only for a
   double rate (`keepRunning_zero`). `rate_double` covers every rate a cycle issues, so only
   the initial temp is assumed.
 - `low_glucose_pump` assumes `LowCycle`: BG or `minGuardBG` is below the threshold and
@@ -547,7 +547,7 @@ corrected version does not do, or what is not proved as intended (details in
 - **F-04 at the exit of `determine_basal`.** oref0's CGM-error branch issues
   `round_basal(current_basal)` without a cap, which exceeds `maxSafeBasal` when
   `current_basal = max_basal` is off the pump grid. The fix therefore acts on the issued rate,
-  not inside `setTempBasal`. `f04_fixed` assumes `maxSafeBasal` is a double in `[0, 2^30]`.
+  not inside `setTempBasal`. `f04_fixed_step` assumes `maxSafeBasal` is a double in `[0, 2^30]`.
 - **In the simulator the F-04 cap fires only on floating-point noise.** Without a fault, 525
   of 17,280 decisions differ from oref0 because of F-04, all where `maxSafeBasal` is a grid
   value minus rounding error (`3 × 0.35 = 1.0499999999999998`): oref0's 1.05 is above it by

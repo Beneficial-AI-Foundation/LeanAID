@@ -52,11 +52,14 @@ function instance(id, cn) {
         '    (determineBasal ' + I + ').rate = some (.fin r) → 0 ≤ r ∧ r ≤ rbR M p.model :=\n' +
         '  fun _ _ _ hp hM hr => rate_le_roundBasal_maxSafeBasal ' + V + ' hp hM hr'];
     case 'DB-23': case 'DB-24': case 'DB-25':
-      return ['low_glucose_suspend',
+      return ['low_glucose_suspend_dur',
         'theorem ' + nm(id) + '_general : (determineBasal ' + I + ').units = none ∧\n' +
-        '    ((determineBasal ' + I + ').rate = some 0 ∨ ((determineBasal ' + I + ').rate = none ∧\n' +
-        '      ∃ c x, ' + I + '.currenttemp = some c ∧ c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=\n' +
-        '  low_glucose_suspend ' + V + ' ' + P + ' (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))'];
+        '    (((determineBasal ' + I + ').rate = some 0 ∧ ∃ D, (determineBasal ' + I + ').duration = some D ∧\n' +
+        '        (D = .nan ∨ ∃ q : Int, D = .fin q ∧ 30 ≤ q ∧ q ≤ 120)) ∨\n' +
+        '     ((determineBasal ' + I + ').rate = none ∧ (determineBasal ' + I + ').duration = none ∧\n' +
+        '       ∃ c ctDur x, ' + I + '.currenttemp = some c ∧ c.duration = some (.fin ctDur) ∧ 20 < ctDur ∧\n' +
+        '         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=\n' +
+        '  low_glucose_suspend_dur ' + V + ' ' + P + ' (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))'];
     case 'DB-22':
       return ['iob_at_max',
         'theorem ' + nm(id) + '_general : (determineBasal ' + I + ').units = none ∧\n' +
@@ -76,18 +79,13 @@ function instance(id, cn) {
         '    (by first | exact Or.inl (by decide +kernel) | exact Or.inr (by decide +kernel))\n' +
         '  exact ⟨rT\', h⟩'];
     case 'DB-44': case 'DB-45':
-      return ['cgmError_no_increase',
+      return ['cgmError_no_increase_dur',
         'theorem ' + nm(id) + '_general : ∀ p gs, ' + I + '.profile = some p → ' + I + '.glucose_status = some gs →\n' +
-        '    (determineBasal ' + I + ').units = none ∧\n' +
-        '    ((∃ ct, ' + I + '.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧\n' +
-        '        (determineBasal ' + I + ').rate = some (profileCurrentBasal p)) ∨\n' +
-        '     (determineBasal ' + I + ').rate = some 0 ∨\n' +
-        '     ((determineBasal ' + I + ').rate = none ∧ ∀ ct, ' + I + '.currenttemp = some ct →\n' +
-        '        (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by\n' +
+        '    CgmSafe ' + I + ' p (determineBasal ' + I + ') := by\n' +
         '  intro p gs hp hgs\n' +
         '  have hp\' := hp; have hgs\' := hgs\n' +
         '  injection hp with hp; injection hgs with hgs; subst hp; subst hgs\n' +
-        '  exact cgmError_no_increase hp\' (by decide +kernel) hgs\' (by decide +kernel)'];
+        '  exact cgmError_no_increase_dur hp\' (by decide +kernel) hgs\' (by decide +kernel)'];
     case 'DB-43':
       return ['missing_current_basal',
         'theorem ' + nm(id) + '_general : (determineBasal ' + I + ').error = some "Error: could not get current basal rate" ∧\n' +

@@ -15,13 +15,13 @@ hypothesis. Table in `docs/FIXED.md`.
 | oref0 (`LeanAID.Proofs`) | corrected (`LeanAID.Fixed`) |
 |---|---|
 | `rate_le_roundBasal_maxSafeBasal`: rate ≤ `round_basal(maxSafeBasal)` | `rate_le_maxSafeBasal_fixed`: rate ≤ `maxSafeBasal`, under `ValidInputFixed` |
-| `cgm_unreliable_no_increase`: dated readings only | `cgm_unreliable_no_increase_fixed`: also undated readings |
+| `cgm_unreliable_no_increase_dur`: dated readings only | `cgm_unreliable_no_increase_fixed_dur`: also undated readings |
 | `missing_max_basal_no_clamp`: 5.9 U/h without `max_basal` | `missing_max_basal_fixed`: no rate above `current_basal`, no microbolus |
-| `low_glucose_suspend`: duration may be NaN, needs `max_basal` | `low_glucose_suspend_fixed`: duration in [30, 120], `validate` accepts, under `ValidInputFixed` (also without `max_basal`) |
+| `low_glucose_suspend_dur`: duration may be NaN, needs `max_basal` | `low_glucose_suspend_fixed`: duration in [30, 120], `validate` accepts, under `ValidInputFixed` (also without `max_basal`) |
 | `microbolus_limits` | `microbolus_limits_fixed`, under `ValidInputFixed` |
 | `iob_at_max` | `iob_at_max_fixed` |
-| `cgmError_no_increase` | `cgmError_no_increase_fixed` |
-| `missing_current_basal`, `missing_targets`, `missing_iob` | `…_fixed` |
+| `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` |
+| `missing_current_basal`, `missing_targets`, `missing_iob_full` | `missing_current_basal_fixed`, `missing_targets_fixed_err`, `missing_iob_full_fixed` |
 | `rate_double` | `rate_double_fixed` |
 -/
 
@@ -147,164 +147,13 @@ theorem rate_le_maxSafeBasal_fixed {inp : DBInputs} (hv : ValidInputFixed inp) {
     is not a positive number (the F-12 trigger), the profile capped at `current_basal`. -/
 def capOf (p : Profile) : Profile := if maxSafeOk p then p else capProfile p
 
-/-- The CGM-error result after the F-04 step, for any profile `q`. -/
-theorem cgm_capped (inp : DBInputs) (q : Profile) (g : GluVals) :
-    (capRate q (cgmResultF11 inp q g)).units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal q) = true ∧
-        ((capRate q (cgmResultF11 inp q g)).rate = some (profileCurrentBasal q) ∨
-         ((profileCurrentBasal q >ʲ getMaxSafeBasal q) = true ∧
-           (capRate q (cgmResultF11 inp q g)).rate = some (roundBasalDown (getMaxSafeBasal q) q.model)))) ∨
-     (capRate q (cgmResultF11 inp q g)).rate = some 0 ∨
-     ((capRate q (cgmResultF11 inp q g)).rate = none ∧
-       ∀ ct, inp.currenttemp = some ct → (ct.rate.js >ʲ profileCurrentBasal q) = false)) := by
-  rw [capRate_units, capRate_rate_eq]
-  unfold cgmResultF11
-  cases hct : inp.currenttemp with
-  | none => exact ⟨rfl, Or.inr (Or.inr ⟨rfl, fun ct h => by cases h⟩)⟩
-  | some ct =>
-    dsimp only
-    by_cases h1 : (ct.rate.js >ʲ profileCurrentBasal q) = true
-    · simp only [h1, ite_true]
-      refine ⟨rfl, Or.inl ⟨ct, rfl, h1, ?_⟩⟩
-      by_cases h3 : (profileCurrentBasal q >ʲ getMaxSafeBasal q && getMaxSafeBasal q ≥ʲ 0) = true
-      · rw [if_pos h3]
-        right; simp only [Bool.and_eq_true] at h3; exact ⟨h3.1, rfl⟩
-      · rw [if_neg h3]; left; rfl
-    · simp only [h1, Bool.false_eq_true, ite_false]
-      split
-      · refine ⟨rfl, Or.inr (Or.inl ?_)⟩
-        have : ((0 : JsNum) >ʲ getMaxSafeBasal q && getMaxSafeBasal q ≥ʲ 0) = false := by
-          cases getMaxSafeBasal q with
-          | nan => rfl
-          | fin m =>
-            show (decide (m < 0) && decide (0 ≤ m)) = false
-            by_cases hm : m < 0
-            · have : ¬ (0 ≤ m) := by grind
-              simp [hm, this]
-            · simp [hm]
-        dsimp only
-        simp only [this, Bool.false_eq_true, ite_false]
-      · refine ⟨rfl, Or.inr (Or.inr ⟨rfl, fun ct' hct' => ?_⟩)⟩
-        cases hct'; simpa using h1
-
-/-- **R12 for the corrected version.** If the corrected CGM check fires (an error code,
-    noise, flat data, or a reading that is not known to be fresh, **including an undated
-    one**), the corrected version gives no microbolus and never increases insulin: it
-    replaces a running temp above the scheduled basal `round_basal(current_basal)` by that
-    basal (or, if that basal is above the `maxSafeBasal` in use, `M = getMaxSafeBasal (capOf p)`,
-    by `round_basal.down(M)`), or sets rate 0, or issues nothing while the running temp is
-    not above `current_basal` or not above its rounding. Compare `cgmError_no_increase`.
-    (With `maxSafeBasal` a positive number, `capOf p = p`.) -/
-theorem cgmError_no_increase_fixed {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
-    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
-    (herr : cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true) :
-    let r := determineBasalFixed inp
-    r.units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        (r.rate = some (profileCurrentBasal p) ∨
-         ((profileCurrentBasal p >ʲ getMaxSafeBasal (capOf p)) = true ∧
-           r.rate = some (roundBasalDown (getMaxSafeBasal (capOf p)) p.model)))) ∨
-     r.rate = some 0 ∨
-     (r.rate = none ∧ ∀ ct, inp.currenttemp = some ct →
-        (ct.rate.js >ʲ profileCurrentBasal p) = false ∨ (ct.rate.js >ʲ p.current_basal.js) = false)) := by
-  have hne : p.current_basal ≠ none := by intro h; simp [h] at hcb
-  have hs : stProfile inp = .ok p := by simp [stProfile, hp, hne]
-  simp only
-  cases hok : maxSafeOk p with
-  | true =>
-    have hcap : capOf p = p := by simp [capOf, hok]
-    rw [hcap, fixed_of_ok hp hok]
-    have h2 : stGlucoseF11 inp p = .error (cgmResultF11 inp p (gluVals (.fin inp.clock.now) gs)) := by
-      simp [stGlucoseF11, hgs, herr]
-    have hpre : dbPreludeF11 inp = .error (cgmResultF11 inp p (gluVals (.fin inp.clock.now) gs)) := by
-      unfold dbPreludeF11; simp [hs, h2, bind, Except.bind]
-    rw [uncapped_of_st hs, hpre]
-    simp only
-    obtain ⟨hu, h⟩ := cgm_capped inp p (gluVals (.fin inp.clock.now) gs)
-    refine ⟨hu, ?_⟩
-    rcases h with h | h | ⟨h, h'⟩
-    · exact Or.inl h
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr ⟨h, fun ct hct => Or.inl (h' ct hct)⟩)
-  | false =>
-    have ht : TriggerF12 inp := by simp [TriggerF12, triggerF12, hp, hcb, hok]
-    obtain ⟨p', hp', -, -, e⟩ := fixed_of_trigger ht
-    rw [hp] at hp'; cases hp'
-    have hcap : capOf p = capProfile p := by simp [capOf, hok]
-    rw [hcap, e]
-    have hs' := stProfile_inputF12 (inp := inp) hcb
-    have h2 : stGlucoseF11 (inputF12 inp p) (capProfile p) =
-        .error (cgmResultF11 (inputF12 inp p) (capProfile p) (gluVals (.fin inp.clock.now) gs)) := by
-      simp [stGlucoseF11, inputF12, hgs, herr]
-    have hpre : dbPreludeF11 (inputF12 inp p) =
-        .error (cgmResultF11 (inputF12 inp p) (capProfile p) (gluVals (.fin inp.clock.now) gs)) := by
-      unfold dbPreludeF11; simp [hs', h2, bind, Except.bind]
-    rw [uncapped_of_st hs', hpre]
-    simp only
-    obtain ⟨hu, h⟩ := cgm_capped (inputF12 inp p) (capProfile p) (gluVals (.fin inp.clock.now) gs)
-    have hpcb : profileCurrentBasal (capProfile p) = profileCurrentBasal p := rfl
-    have hct : (inputF12 inp p).currenttemp = inp.currenttemp := rfl
-    have hmodel : (capProfile p).model = p.model := rfl
-    rw [hpcb, hct, hmodel] at h
-    generalize capRate (capProfile p) (cgmResultF11 (inputF12 inp p) (capProfile p) (gluVals (.fin inp.clock.now) gs)) = U at h hu
-    refine ⟨by rw [postF12_units]; exact hu, ?_⟩
-    rcases h with ⟨ct, hct', h1, h3⟩ | h | ⟨h, h'⟩
-    · rcases h3 with h3 | ⟨h4, h3⟩
-      · exact Or.inl ⟨ct, hct', h1, Or.inl (postF12_some h3).1⟩
-      · exact Or.inl ⟨ct, hct', h1, Or.inr ⟨h4, (postF12_some h3).1⟩⟩
-    · exact Or.inr (Or.inl (postF12_some h).1)
-    · rcases postF12_rate inp p U with ⟨hr, -⟩ | ⟨-, hr, -⟩
-      · rw [hr]; exact Or.inr (Or.inr ⟨h, fun ct hct => Or.inl (h' ct hct)⟩)
-      · rw [hr]; exact Or.inr (Or.inl rfl)
-
 theorem cgmStaleF11_of_stale {g : GluVals} (h : cgmStale g = true) : cgmStaleF11 g = true := by
   cases ha : g.minAgo with
   | nan => unfold cgmStale at h; rw [ha] at h; simp [JsNum.gt, JsNum.lt] at h
   | fin a => rw [cgmStaleF11_of_fin ha]; exact h
 
-/-- **R12 for the corrected version, with independent hypotheses.** As
-    `cgm_unreliable_no_increase`, and **also for a reading with no `date`** (or one that is
-    not a number): the corrected version gives no microbolus and never increases insulin. -/
-theorem cgm_unreliable_no_increase_fixed {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
-    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
-    (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
-            (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
-            (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
-              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
-            DateFmt.timeClip gs.date.js = .nan ∨
-            cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
-    let r := determineBasalFixed inp
-    r.units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        (r.rate = some (profileCurrentBasal p) ∨
-         ((profileCurrentBasal p >ʲ getMaxSafeBasal (capOf p)) = true ∧
-           r.rate = some (roundBasalDown (getMaxSafeBasal (capOf p)) p.model)))) ∨
-     r.rate = some 0 ∨
-     (r.rate = none ∧ ∀ ct, inp.currenttemp = some ct →
-        (ct.rate.js >ʲ profileCurrentBasal p) = false ∨ (ct.rate.js >ʲ p.current_basal.js) = false)) := by
-  apply cgmError_no_increase_fixed hp hcb hgs
-  unfold cgmErrorF11
-  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, h⟩ | h | h
-  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
-      unfold cgmBad gluVals; simp only [hb, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.le_fin, JsNum.seq_fin, decide_eq_true_eq, Bool.or_eq_true]
-      rcases h with h | h
-      · left; left; exact h
-      · left; right; exact h
-    simp [this]
-  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
-      unfold cgmBad gluVals; simp only [hn, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.ge_fin, decide_eq_true_eq, Bool.or_eq_true]
-      right; exact h
-    simp [this]
-  · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
-      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int])
-      have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
-      rwa [hz] at h
-    rw [cgmStaleF11_of_stale this]; simp
-  · rw [cgmStaleF11_undated h]; simp
-  · simp [h]
-
-/-- The independent hypotheses of `cgm_unreliable_no_increase_fixed` imply the corrected
-    CGM check `cgmErrorF11` (the same derivation as in that theorem). -/
+/-- The independent hypotheses of `cgm_unreliable_no_increase_fixed_dur` imply the corrected
+    CGM check `cgmErrorF11`. -/
 theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
@@ -420,10 +269,11 @@ def CgmSafeFixed (inp : DBInputs) (p : Profile) (r : Result) : Prop :=
    (TriggerF12 inp ∧ r.rate = some 0 ∧ r.duration = some 0 ∧
       ∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ p.current_basal.js) = true))
 
-/-- **R12 for the corrected version, with durations.** Under the hypotheses of
-    `cgmError_no_increase_fixed`, the result satisfies `CgmSafeFixed`: in particular a long
-    zero temp is shortened to 30 minutes, never cancelled. The rate-only statement
-    `cgmError_no_increase_fixed` would also allow a cancel. -/
+/-- **R12 for the corrected version, with durations.** If the profile has `current_basal` and the corrected CGM check fires (an error code,
+    noise, flat data, or a reading not known to be fresh, including an undated one), the
+    result satisfies `CgmSafeFixed`: in particular a long
+    zero temp is shortened to 30 minutes, never cancelled. A statement about the rates alone
+    would also allow a cancel. -/
 theorem cgmError_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
     (herr : cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true) :
@@ -481,9 +331,9 @@ theorem cgmError_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : Gluc
       · exact Or.inr (Or.inr (Or.inl ⟨a.trans hr, b.trans hd, h'⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨ht, a, b, postF12_cancel hr a⟩))
 
-/-- **R12 for the corrected version, with independent hypotheses and durations.** Under the
-    hypotheses of `cgm_unreliable_no_increase_fixed` (including undated readings), the result
-    satisfies `CgmSafeFixed`. -/
+/-- **R12 for the corrected version, with independent hypotheses and durations.** As
+    `cgm_unreliable_no_increase_dur`, and also for a reading whose date is missing or not a
+    number after date clipping (undated): the result satisfies `CgmSafeFixed`. -/
 theorem cgm_unreliable_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
@@ -549,77 +399,6 @@ theorem missing_current_basal_fixed {inp : DBInputs}
     · exact hu
   rw [hfix]; exact ⟨rfl, rfl, rfl⟩
 
-/-- **R13 for the corrected version.** With usable CGM data (the corrected check), a missing
-    `min_bg` or `max_bg` gives no microbolus and no rate other than 0; when `maxSafeBasal` is
-    a positive number it gives oref0's error and no rate. (With the F-12 trigger it also
-    gives oref0's error.) -/
-theorem missing_targets_fixed {inp : DBInputs} {p : Profile} {g : GluVals}
-    (hs : stProfile inp = .ok p) (hg : stGlucoseF11 inp p = .ok g) (h : p.min_bg = none ∨ p.max_bg = none) :
-    (determineBasalFixed inp).units = none ∧
-    ((determineBasalFixed inp).rate = none ∨ (determineBasalFixed inp).rate = some 0) ∧
-    (maxSafeOk p = true → (determineBasalFixed inp).error = some "Error: could not determine target_bg. " ∧
-      (determineBasalFixed inp).rate = none) := by
-  have hp := stProfile_ok hs
-  have ht : stTargets p = .error (Result.err "Error: could not determine target_bg. ") := by
-    unfold stTargets; rcases h with h | h <;> rw [h] <;> simp
-  cases hok : maxSafeOk p with
-  | false =>
-    have htr : TriggerF12 inp := by simp [TriggerF12, triggerF12, hp, stProfile_cb hs, hok]
-    obtain ⟨p', hp', -, -, e⟩ := fixed_of_trigger htr
-    rw [hp] at hp'; cases hp'
-    have hs' := stProfile_inputF12 (inp := inp) (stProfile_cb hs)
-    have hg' := stGlucoseF11_inputF12 (q := p) hg
-    have ht' : stTargets (capProfile p) = .error (Result.err "Error: could not determine target_bg. ") := ht
-    have hpre : dbPreludeF11 (inputF12 inp p) = .error (Result.err "Error: could not determine target_bg. ") := by
-      unfold dbPreludeF11; simp [hs', hg', ht', bind, Except.bind]
-    rw [e, uncapped_of_st hs', hpre]
-    simp only
-    rw [capRate_of_zero (Or.inr rfl), postF12_err rfl]
-    exact ⟨rfl, Or.inl rfl, fun h => by cases h⟩
-  | true =>
-    have hpre : dbPreludeF11 inp = .error (Result.err "Error: could not determine target_bg. ") := by
-      unfold dbPreludeF11; simp [hs, hg, ht, bind, Except.bind]
-    rw [fixed_of_ok hp hok, uncapped_of_st hs, hpre]
-    simp only
-    rw [capRate_of_zero (Or.inr rfl)]
-    exact ⟨rfl, Or.inl rfl, fun _ => ⟨rfl, rfl⟩⟩
-
-/-- **R13 for the corrected version.** With usable CGM data (the corrected check) and
-    targets, missing IOB data gives no microbolus and no rate other than 0; when
-    `maxSafeBasal` is a positive number it gives oref0's error and no rate. (With the F-12
-    trigger it also gives oref0's error.) -/
-theorem missing_iob_fixed {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
-    (hs : stProfile inp = .ok p) (hg : stGlucoseF11 inp p = .ok g) (htg : stTargets p = .ok mm)
-    (h : inp.iob_data = none) :
-    (determineBasalFixed inp).units = none ∧
-    ((determineBasalFixed inp).rate = none ∨ (determineBasalFixed inp).rate = some 0) ∧
-    (maxSafeOk p = true → (determineBasalFixed inp).error = some "Error: iob_data undefined. " ∧
-      (determineBasalFixed inp).rate = none) := by
-  have hp := stProfile_ok hs
-  have hi : stIob inp = .error (Result.err "Error: iob_data undefined. ") := by simp [stIob, h]
-  cases hok : maxSafeOk p with
-  | false =>
-    have htr : TriggerF12 inp := by simp [TriggerF12, triggerF12, hp, stProfile_cb hs, hok]
-    obtain ⟨p', hp', -, -, e⟩ := fixed_of_trigger htr
-    rw [hp] at hp'; cases hp'
-    have hs' := stProfile_inputF12 (inp := inp) (stProfile_cb hs)
-    have hg' := stGlucoseF11_inputF12 (q := p) hg
-    have htg' : stTargets (capProfile p) = .ok mm := htg
-    have hi' : stIob (inputF12 inp p) = .error (Result.err "Error: iob_data undefined. ") := hi
-    have hpre : dbPreludeF11 (inputF12 inp p) = .error (Result.err "Error: iob_data undefined. ") := by
-      unfold dbPreludeF11; simp [hs', hg', htg', hi', bind, Except.bind]
-    rw [e, uncapped_of_st hs', hpre]
-    simp only
-    rw [capRate_of_zero (Or.inr rfl), postF12_err rfl]
-    exact ⟨rfl, Or.inl rfl, fun h => by cases h⟩
-  | true =>
-    have hpre : dbPreludeF11 inp = .error (Result.err "Error: iob_data undefined. ") := by
-      unfold dbPreludeF11; simp [hs, hg, htg, hi, bind, Except.bind]
-    rw [fixed_of_ok hp hok, uncapped_of_st hs, hpre]
-    simp only
-    rw [capRate_of_zero (Or.inr rfl)]
-    exact ⟨rfl, Or.inl rfl, fun _ => ⟨rfl, rfl⟩⟩
-
 /-- With usable CGM data (the corrected check), if oref0's targets or IOB stage fails with
     an error `msg`, the corrected version returns that same error (with or without the F-12
     trigger). -/
@@ -661,8 +440,7 @@ theorem fixed_of_prelude_err {inp : DBInputs} {p : Profile} {g : GluVals} {msg :
 
 /-- **R13 for the corrected version, targets.** With usable CGM data (the corrected check), a
     missing `min_bg` or `max_bg` gives oref0's error, no rate and no microbolus, with or
-    without the F-12 trigger. Replaces the conclusion of `missing_targets_fixed`, which still
-    states the first F-12 version's result. -/
+    without the F-12 trigger. -/
 theorem missing_targets_fixed_err {inp : DBInputs} {p : Profile} {g : GluVals}
     (hs : stProfile inp = .ok p) (hg : stGlucoseF11 inp p = .ok g) (h : p.min_bg = none ∨ p.max_bg = none) :
     (determineBasalFixed inp).error = some "Error: could not determine target_bg. " ∧
@@ -675,7 +453,7 @@ theorem missing_targets_fixed_err {inp : DBInputs} {p : Profile} {g : GluVals}
 /-- **R13 for the corrected version, all IOB cases.** With usable CGM data (the corrected
     check) and targets, IOB data that is missing or lacks a field oref0 needs (`IobMissing`)
     gives oref0's error, no rate and no microbolus, with or without the F-12 trigger. The
-    counterpart of `missing_iob_full`; replaces the conclusion of `missing_iob_fixed`. -/
+    counterpart of `missing_iob_full`. -/
 theorem missing_iob_full_fixed {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
     (hs : stProfile inp = .ok p) (hg : stGlucoseF11 inp p = .ok g) (htg : stTargets p = .ok mm)
     (h : IobMissing inp) :
@@ -784,7 +562,7 @@ theorem iob_at_max_fixed {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpr
     `threshold` and rising, the corrected version issues no microbolus and either sets rate
     0 for a whole number of minutes in `[30, 120]`, or issues nothing while a temp with more
     than 20 minutes left and rate 0 (if it is a double) is running; and the pump model
-    accepts the command (`validate`). Compare `low_glucose_suspend`, where the duration can be
+    accepts the command (`validate`). Compare `low_glucose_suspend_dur`, where the duration can be
     NaN (F-23) and `max_basal` must be given. -/
 theorem low_glucose_suspend_fixed {inp : DBInputs} (hv : ValidInputFixed inp) {pre : Pre}
     (hpre : dbPreludeF11 (inputFixed inp) = .ok pre)

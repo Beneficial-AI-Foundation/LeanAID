@@ -44,15 +44,15 @@
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_22_test)"
  },
  "DB-23": {
-  "theorem": "low_glucose_suspend (DB_23_general)",
+  "theorem": "low_glucose_suspend_dur (DB_23_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_23_test)"
  },
  "DB-24": {
-  "theorem": "low_glucose_suspend (DB_24_general)",
+  "theorem": "low_glucose_suspend_dur (DB_24_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_24_test)"
  },
  "DB-25": {
-  "theorem": "low_glucose_suspend (DB_25_general)",
+  "theorem": "low_glucose_suspend_dur (DB_25_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_25_test)"
  },
  "DB-26": {
@@ -108,11 +108,11 @@
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_43_test)"
  },
  "DB-44": {
-  "theorem": "cgmError_no_increase (DB_44_general)",
+  "theorem": "cgmError_no_increase_dur (DB_44_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_44_test)"
  },
  "DB-45": {
-  "theorem": "cgmError_no_increase (DB_45_general)",
+  "theorem": "cgmError_no_increase_dur (DB_45_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_45_test)"
  },
  "DB-46": {

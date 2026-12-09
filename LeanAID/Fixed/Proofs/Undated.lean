@@ -6,10 +6,10 @@ import LeanAID.Proofs.Findings
 
 * `determineBasalF11_eq` (**nothing else changed**): if the glucose status has a date that
   is a number (`¬ TriggerF11`), the fixed result is oref0's result. No other hypothesis.
-* `f11_fixed` (**the fix works**): with an undated reading, the fixed version never gives a
-  microbolus and never raises the rate above the scheduled basal: it replaces a running
-  temp above `round_basal(current_basal)` by that rate, sets a zero temp, or issues
-  nothing while the running temp is not above it.
+* `f11_fixed_dur` (**the fix works**): with an undated reading, the fixed version never
+  gives a microbolus and never raises the rate above the scheduled basal: it replaces a
+  running temp above `round_basal(current_basal)` by that rate for 30 minutes, shortens a
+  long zero temp to 30 minutes, or issues nothing (`CgmSafe`).
 * `f11_example`: on the input of `undated_glucose_max_rate`, where oref0 issues its maximum
   of 3.5 U/h, the fixed version issues nothing.
 -/
@@ -106,34 +106,6 @@ theorem determineBasalF11_undated {inp : DBInputs} (ht : TriggerF11 inp) {p : Pr
     unfold determineBasalF11 dbPreludeF11
     simp [h1, h2, bind, Except.bind]
 
-/-- **F-11, the fix works.** With an undated reading (the trigger) and a profile with
-    `current_basal`, the fixed version gives no microbolus, and either replaces a running
-    temp above the scheduled basal `round_basal(current_basal)` by that basal, or sets rate
-    0, or issues no rate while the running temp is not above that basal. -/
-theorem f11_fixed {inp : DBInputs} (ht : TriggerF11 inp) {p : Profile}
-    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) :
-    let r := determineBasalF11 inp
-    r.units = none ∧
-    ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
-        r.rate = some (profileCurrentBasal p)) ∨
-     r.rate = some 0 ∨
-     (r.rate = none ∧ ∀ ct, inp.currenttemp = some ct → (ct.rate.js >ʲ profileCurrentBasal p) = false)) := by
-  obtain ⟨gs, -, e⟩ := determineBasalF11_undated ht hp hcb
-  simp only
-  rw [e]
-  unfold cgmResultF11
-  cases hct : inp.currenttemp with
-  | none => exact ⟨rfl, Or.inr (Or.inr ⟨rfl, by simp⟩)⟩
-  | some ct =>
-    simp only
-    by_cases h1 : (ct.rate.js >ʲ profileCurrentBasal p) = true
-    · rw [if_pos h1]; exact ⟨rfl, Or.inl ⟨ct, rfl, h1, rfl⟩⟩
-    · rw [if_neg h1]
-      split
-      · exact ⟨rfl, Or.inr (Or.inl rfl)⟩
-      · refine ⟨rfl, Or.inr (Or.inr ⟨rfl, ?_⟩)⟩
-        intro ct' hct'; cases hct'; simpa using h1
-
 /-- The corrected stale-data result satisfies `CgmSafe` (durations included). -/
 theorem cgmResultF11_safe (inp : DBInputs) (p : Profile) (g : GluVals) :
     CgmSafe inp p (cgmResultF11 inp p g) := by
@@ -155,10 +127,11 @@ theorem cgmResultF11_safe (inp : DBInputs) (p : Profile) (g : GluVals) :
         refine ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl, ?_⟩)⟩
         intro ct' hct'; cases hct'; exact ⟨h1', h2'⟩
 
-/-- **F-11, the fix works, with durations.** Under the hypotheses of `f11_fixed`, the result
+/-- **F-11, the fix works, with durations.** With an undated reading (the trigger) and a
+    profile with `current_basal`, the result
     satisfies `CgmSafe`: a high temp is replaced by the scheduled basal for 30 minutes, a long
     zero temp is shortened to 30 minutes (not cancelled), or nothing is issued.
-    `f11_fixed` states only the rates, so a cancel would also satisfy it. -/
+    (A statement about the rates alone would also be satisfied by a cancel.) -/
 theorem f11_fixed_dur {inp : DBInputs} (ht : TriggerF11 inp) {p : Profile}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) :
     CgmSafe inp p (determineBasalF11 inp) := by

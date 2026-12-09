@@ -112,8 +112,8 @@ if BG is below oref0's `threshold` (computed by oref0 from `min_bg`, after its o
 adjustments) and BG is not rising (`minDelta ≤ 0`), then the controller commands a
 zero temp (or leaves a running zero temp in place) and issues no microbolus.
 *Sources:* HA2010 1.1 (overdose leading to hypoglycaemia); SR2011 1.3.14 (no
-correction when BG is below target). *Status:* **proved** (`low_glucose_suspend`, and with
-the duration `low_glucose_suspend_dur`), relative to oref0's computed threshold (mutation
+correction when BG is below target). *Status:* **proved** with the
+duration (`low_glucose_suspend_dur`), relative to oref0's computed threshold (mutation
 M10). The zero temp lasts a whole number of minutes in [30, 120], or its duration is NaN,
 which a pump rejects (F-23); it is never a duration of 0, which would cancel the temp. "A
 running zero temp" means: a running temp with more than 20 minutes left whose rate is 0
@@ -133,8 +133,8 @@ makes the scope explicit.
 zero temp in place) and issues no microbolus, whether or not BG itself is below
 `threshold`, except when BG is below `threshold` and rising (`minDelta > 0`): oref0 then
 skips the suspend if also IOB < −current_basal/3 and `minDelta > expectedDelta` (lines
-908-911). *Sources:* as R8. *Status:* **proved** with that exception (`low_glucose_suspend`,
-`low_glucose_suspend_dur`, hypothesis "BG not both below `threshold` and rising"); the
+908-911). *Sources:* as R8. *Status:* **proved** with that exception (`low_glucose_suspend_dur`,
+hypothesis "BG not both below `threshold` and rising"); the
 duration and `threshold` notes of R8 apply.
 
 **R10 – Low eventual BG never raises insulin.** For valid input, if oref0's `eventualBG`
@@ -167,9 +167,7 @@ scheduled basal for 30 minutes, replaces a running zero temp of more than 30 min
 1.3.12 (age of the BG reading); CFR862 (b)(3)(iv) (safe operation when data is
 outside the specified bounds), (b)(1)(vi) (safe therapy when communication is lost).
 *Status:* proved for readings that carry a date, with the durations
-(`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`; the older
-`cgm_unreliable_no_increase` and `cgmError_no_increase` state only the rates, so a cancel
-would also satisfy them). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
+(`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
 without a date, which oref0 does not treat as stale (finding F-11); a `noise` that is not
 a number, which counts as not noisy; and a running temp whose rate is missing, which
 oref0 leaves running.
@@ -180,7 +178,7 @@ applies (oref0 checks the glucose data first, and may then set a rate). Otherwis
 `min_bg`/`max_bg`, the IOB data, its `iob`/`activity` fields, or (for an array) a second
 element are missing, the controller returns an error and no command. *Sources:* CFR862
 (b)(3)(iv). *Status:* **proved** (`missing_current_basal`; `missing_targets` and
-`missing_iob_full`, with `missing_iob` as its special case, each assuming the earlier
+`missing_iob_full`, each assuming the earlier
 checks succeeded). "No command" means the pump keeps whatever temp is running: an error
 does not cancel a running high temp (whether the surrounding loop does is outside this
 work).
