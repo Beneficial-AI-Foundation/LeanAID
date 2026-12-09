@@ -4,6 +4,7 @@ LeanAID.Proofs.rate_le_maxSafeBasal_of_grid
 LeanAID.Proofs.microbolus_limits
 LeanAID.Proofs.microbolus_le_half_insulinReq
 LeanAID.Proofs.low_glucose_suspend
+LeanAID.Proofs.low_glucose_suspend_dur
 LeanAID.Proofs.iob_at_max
 LeanAID.Proofs.cgmError_no_increase
 LeanAID.Proofs.missing_current_basal

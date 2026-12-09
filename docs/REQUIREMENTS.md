@@ -100,9 +100,14 @@ if BG is below oref0's `threshold` (computed by oref0 from `min_bg`, after its o
 adjustments) and BG is not rising (`minDelta ≤ 0`), then the controller commands a
 zero temp (or leaves a running zero temp in place) and issues no microbolus.
 *Sources:* HA2010 1.1 (overdose leading to hypoglycaemia); SR2011 1.3.14 (no
-correction when BG is below target). *Status:* **proved** (`low_glucose_suspend`), relative
-to oref0's computed threshold (mutation M10). "A running zero temp" means: a running temp
-whose rate is 0 when it is a double, as every rate read from JSON is (F-16).
+correction when BG is below target). *Status:* **proved** (`low_glucose_suspend`, and with
+the duration `low_glucose_suspend_dur`), relative to oref0's computed threshold (mutation
+M10). The zero temp lasts a whole number of minutes in [30, 120], or its duration is NaN,
+which a pump rejects (F-23); it is never a duration of 0, which would cancel the temp. "A
+running zero temp" means: a running temp with more than 20 minutes left whose rate is 0
+when it is a double, as every rate read from JSON is (F-16). `threshold` is computed from
+`min_bg`, which valid input does not bound: with a very low `min_bg` the threshold is low
+too, and the requirement then protects only below that threshold.
 "Non-error" is oref0's own notion (lines 174-198): besides error codes and noise it
 excludes **flat data** (`delta` exactly 0 and both average deltas within ±1, above
 60 mg/dL), including the first reading after a gap of more than ~40 minutes, whose
@@ -112,8 +117,13 @@ hypothesis (`dbPrelude` succeeds) excludes them; it was not weakened, this sente
 makes the scope explicit.
 
 **R9 – Predicted low suspend.** Under the same conditions, if oref0's predicted
-`minGuardBG` is below `threshold` (whatever the current BG), the controller commands a
-zero temp and issues no microbolus. *Sources:* as R8. *Status:* **proved** (`low_glucose_suspend`).
+`minGuardBG` is below `threshold`, the controller commands a zero temp (or leaves a running
+zero temp in place) and issues no microbolus, whether or not BG itself is below
+`threshold`, except when BG is below `threshold` and rising (`minDelta > 0`): oref0 then
+skips the suspend if also IOB < −current_basal/3 and `minDelta > expectedDelta` (lines
+908-911). *Sources:* as R8. *Status:* **proved** with that exception (`low_glucose_suspend`,
+`low_glucose_suspend_dur`, hypothesis "BG not both below `threshold` and rising"); the
+duration and `threshold` notes of R8 apply.
 
 **R10 – Low eventual BG never raises insulin.** For valid input, if oref0's `eventualBG`
 is below `min_bg`, any issued rate is at most the (sensitivity-adjusted) basal.

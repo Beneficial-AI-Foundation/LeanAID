@@ -396,7 +396,7 @@ theorem lgs_detail {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpre : db
     `threshold` and rising (`minDelta > 0`), then oref0 issues no microbolus and
     either sets a zero temp or leaves a running zero temp in place (more precisely:
     a running temp whose rate is 0 if it is a double, as every rate read from JSON
-    is; see `keepRunning_zero`). -/
+    is; see `keepRunning_zero`). The duration is stated in `low_glucose_suspend_dur`. -/
 theorem low_glucose_suspend {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpre : dbPrelude inp = .ok pre)
     (hlow : (pre.bg <ʲ pre.threshold) = true ∨ ((dbPredict inp pre).minGuardBG <ʲ pre.threshold) = true)
     (hnotrising : (pre.bg <ʲ pre.threshold) = false ∨ (pre.minDelta >ʲ 0) = false) :
@@ -409,5 +409,27 @@ theorem low_glucose_suspend {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (
   rcases h with ⟨hr, -⟩ | ⟨hr, -, c, -, x, hc, -, -, hcr, hx⟩
   · exact Or.inl hr
   · exact Or.inr ⟨hr, c, x, hc, hcr, hx⟩
+
+/-- **H3 (R8, R9) with the duration.** Under the hypotheses of `low_glucose_suspend`,
+    oref0 issues no microbolus and either
+    - sets a zero temp whose duration is a whole number of minutes in [30, 120], or NaN
+      (FINDINGS F-23; a pump rejects it), so never a duration of 0, which would cancel
+      the temp and resume the scheduled basal; or
+    - issues no rate and no duration, and leaves in place a running temp with more than
+      20 minutes left whose rate is 0 if it is a double.
+    `low_glucose_suspend` states only the rate, so a cancel (rate 0, duration 0) would
+    also satisfy it. `threshold` is oref0's, computed from `min_bg`, which valid input
+    does not bound. -/
+theorem low_glucose_suspend_dur {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
+    (hpre : dbPrelude inp = .ok pre)
+    (hlow : (pre.bg <ʲ pre.threshold) = true ∨ ((dbPredict inp pre).minGuardBG <ʲ pre.threshold) = true)
+    (hnotrising : (pre.bg <ʲ pre.threshold) = false ∨ (pre.minDelta >ʲ 0) = false) :
+    (determineBasal inp).units = none ∧
+    (((determineBasal inp).rate = some 0 ∧ ∃ D, (determineBasal inp).duration = some D ∧
+        (D = .nan ∨ ∃ q : Int, D = .fin q ∧ 30 ≤ q ∧ q ≤ 120)) ∨
+     ((determineBasal inp).rate = none ∧ (determineBasal inp).duration = none ∧
+       ∃ c ctDur x, inp.currenttemp = some c ∧ c.duration = some (.fin ctDur) ∧ 20 < ctDur ∧
+         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=
+  lgs_detail hv hpre hlow (doseFirstBranch_of_not_rising hnotrising)
 
 end LeanAID.Proofs
