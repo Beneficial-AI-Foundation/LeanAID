@@ -12,6 +12,8 @@ import LeanAID.Proofs.Findings
   double).
 * `f04_fixed` (**the fix works**): when the trigger holds, the fixed rate is between 0 and
   `maxSafeBasal`, and the duration and microbolus are oref0's.
+* `roundBasalDown_grid`, `f04_fixed_step`: moreover the fixed rate is at most one pump step
+  below `maxSafeBasal` (up to double rounding).
 * `f04_example`: the example of FINDINGS F-04 through `determine_basal`.
 -/
 
@@ -141,6 +143,51 @@ theorem roundBasalDown_le {M : Rat} (m : Option String) (hd : rd M = M) (h0 : 0 
   · rename_i hle
     exact ⟨_, rfl, rd_nonneg (div_nonneg' spos hK0'), by grind⟩
 
+/-- **`round_basal.down` is at most one pump step below.** For `M` a double with
+    `0 ≤ M ≤ 2^30`, `round_basal.down M` is a number `r` with `0 ≤ r ≤ M` and
+    `M ≤ r + 1/s` up to double rounding, where `s` is the pump-step scale at `M`
+    (one step is `1/s` U/h). So the fix never lands more than one step below `M`. -/
+theorem roundBasalDown_grid {M : Rat} (m : Option String) (hd : rd M = M) (h0 : 0 ≤ M) (h1 : M ≤ 2 ^ 30) :
+    ∃ r, roundBasalDown (.fin M) m = .fin r ∧ 0 ≤ r ∧ r ≤ M ∧
+      M ≤ r + 1 / basalScale (.fin M) m + M / 2 ^ 50 + 1 / 2 ^ 90 := by
+  obtain ⟨r, hr, r0, r1⟩ := roundBasalDown_le m hd h0 h1
+  refine ⟨r, hr, r0, r1, ?_⟩
+  rw [roundBasalDown_fin] at hr
+  generalize hs : basalScale (.fin M) m = s at hr ⊢
+  have hs' : s = 10 ∨ s = 20 ∨ s = 40 := hs ▸ basalScale_cases _ _
+  have spos : 0 < s := by rcases hs' with h | h | h <;> subst h <;> decide
+  have sle : s ≤ 40 := by rcases hs' with h | h | h <;> subst h <;> decide
+  obtain ⟨hK0, hK1, -⟩ := roundBasalDown_k h0 h1 spos sle
+  have hMs0 : 0 ≤ M * s := Rat.mul_nonneg h0 (Rat.le_of_lt spos)
+  obtain ⟨hy1, hy2⟩ := rd_close hMs0
+  have hKlt := Rat.lt_floor_add_one (rd (M * s))
+  have hKle := Rat.floor_le (rd (M * s))
+  generalize hy : rd (M * s) = y at hy1 hy2 hKlt hKle hr hK0 hK1
+  generalize (y).floor = K at hK0 hK1 hKlt hKle hr
+  push_cast at hKlt
+  have hK0' : (0 : Rat) ≤ K := by exact_mod_cast hK0
+  have tl := tiny_le
+  have tp := tiny_pos
+  have hKs0 : 0 ≤ (K : Rat) / s := div_nonneg' spos hK0'
+  obtain ⟨a1, a2⟩ := rd_close hKs0
+  split at hr
+  · rename_i hgt
+    have hKpos : (1 : Rat) ≤ K := by
+      by_cases hc : (1 : Int) ≤ K
+      · exact_mod_cast hc
+      · have : K = 0 := by omega
+        subst this
+        simp at hgt
+        have := Binary64.rd_nonpos (show (0 : Rat) ≤ 0 by grind)
+        grind
+    rw [rd_int_sub_one hK0 hK1] at hr
+    cases hr
+    have hK1s : 0 ≤ ((K : Rat) - 1) / s := div_nonneg' spos (by grind)
+    obtain ⟨b1, -⟩ := rd_close hK1s
+    rcases hs' with e | e | e <;> subst e <;> grind
+  · cases hr
+    rcases hs' with e | e | e <;> subst e <;> grind
+
 /-- **F-04, the fix works.** If oref0 issues a rate above `maxSafeBasal = M` (the trigger),
     where `M` is a double with `0 ≤ M ≤ 2^30`, then the fixed result issues a rate `r` with
     `0 ≤ r ≤ M`, and its duration and microbolus are oref0's. (Every number read from JSON is
@@ -248,5 +295,28 @@ theorem capRate_duration (p : Profile) (r : Result) : (capRate p r).duration = r
   unfold capRate; split
   · dsimp only; split <;> rfl
   · rfl
+
+/-- **F-04, the fix issues the largest grid rate below the cap (up to double rounding).**
+    Under the hypotheses of `f04_fixed`, the fixed rate `r` satisfies `0 ≤ r ≤ M` and is at
+    most one pump step `1/s` below `M`, where `s` is `round_basal`'s scale at `M`. So the fix
+    cannot under-dose by more than one step (`f04_fixed` alone would allow rate 0). -/
+theorem f04_fixed_step {inp : DBInputs} (ht : TriggerF04 inp) {p : Profile} (hp : inp.profile = some p) {M : Rat}
+    (hM : getMaxSafeBasal p = .fin M) (hd : rd M = M) (h0 : 0 ≤ M) (h1 : M ≤ 2 ^ 30) :
+    ∃ r, (determineBasalF04 inp).rate = some (.fin r) ∧ 0 ≤ r ∧ r ≤ M ∧
+      M ≤ r + 1 / basalScale (.fin M) p.model + M / 2 ^ 50 + 1 / 2 ^ 90 ∧
+      (determineBasalF04 inp).duration = (determineBasal inp).duration ∧
+      (determineBasalF04 inp).units = (determineBasal inp).units := by
+  obtain ⟨p', x, hp', hx, hgt⟩ := (triggerF04_iff inp).1 ht
+  rw [hp] at hp'; cases hp'
+  obtain ⟨r, hr, r0, r1, r2⟩ := roundBasalDown_grid p.model hd h0 h1
+  have hge : (getMaxSafeBasal p ≥ʲ 0) = true := by rw [hM]; simpa using h0
+  have e : (determineBasalF04 inp).rate = some (roundBasalDown (getMaxSafeBasal p) p.model) := by
+    unfold determineBasalF04
+    rw [hp, capRate_rate_eq, hx]
+    simp only [hgt, hge, Bool.and_self, ite_true]
+  refine ⟨r, ?_, r0, r1, r2, ?_, ?_⟩
+  · rw [e, hM, hr]
+  · unfold determineBasalF04; rw [hp]; exact capRate_duration _ _
+  · unfold determineBasalF04; rw [hp]; exact capRate_units _ _
 
 end LeanAID.Fixed

@@ -125,7 +125,7 @@ theorems:
 - **the fix works**: with the trigger, the result is safe.
 
 For the combined version, the safety theorems were restated without the exceptions they
-have for oref0 (for example, "never above the maximum rate" with no rounding allowance).
+have for oref0 (for example, "every rate it sets is within the maximum rate" with no rounding allowance).
 The same fixes were written as patches to oref0's JavaScript, applied to a copy, and the
 patched oref0 and the Lean version gave identical results on 100,000 random cases. Where a
 theorem could not be proved as intended, the gap is listed in `docs/FIXED.md`.

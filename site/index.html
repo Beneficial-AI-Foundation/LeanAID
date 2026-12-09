@@ -250,7 +250,7 @@ footer li { margin: 3px 0; }
       <div class="prop"><h3>A missing maximum setting</h3><p>The rate is capped at the user's scheduled basal rate, with no extra boluses. Low-glucose suspend still works.</p></div>
       <div class="prop"><h3>Rounding</h3><p>A rate that rounds above the limit becomes the largest pump step at or below it.</p></div>
     </div>
-    <p class="note">For the corrected version, the rules "every rate it sets stays within the maximum" and "bad sensor data never adds insulin" are proved without the rounding and undated-reading exceptions above. The same fixes are written as patches to oref0's JavaScript, and give the same results as the Lean version. Some parts are not yet proved as intended; they are listed in <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FIXED.md">docs/FIXED.md</a>. Like the rest of LeanAID, the corrected version is research only and not for dosing insulin.</p>
+    <p class="note">For the corrected version, the rules "every rate it sets stays within the maximum" and "bad sensor data never adds insulin" are proved without the rounding and undated-reading exceptions above. As in lean-oref0, a temporary rate that is already running can still be left in place above the maximum. The same fixes are written as patches to oref0's JavaScript, and give the same results as the Lean version. Some parts are not yet proved as intended; they are listed in <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FIXED.md">docs/FIXED.md</a>. Like the rest of LeanAID, the corrected version is research only and not for dosing insulin.</p>
     <details class="more">
       <summary>Eight smaller observations</summary>
       <ul class="limits">

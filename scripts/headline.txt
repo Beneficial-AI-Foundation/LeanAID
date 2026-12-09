@@ -74,6 +74,7 @@ LeanAID.Iob.Q6.q6_fixed_keeps
 # The corrected version (LeanAID/Fixed, docs/FIXED.md): per finding, nothing else changed / the fix works
 LeanAID.Fixed.determineBasalF04_eq
 LeanAID.Fixed.f04_fixed
+LeanAID.Fixed.f04_fixed_step
 LeanAID.Fixed.roundBasalDown_le
 LeanAID.Fixed.f04_example
 LeanAID.Fixed.determineBasalF11_eq

@@ -68,6 +68,11 @@ above oref0's `getMaxSafeBasal` of the profile (`triggerF04_iff`).
 - `f04_fixed`: with the trigger, if `maxSafeBasal = M` is a double with `0 ≤ M ≤ 2^30`, the
   corrected rate `r` satisfies `0 ≤ r ≤ M`, and duration and microbolus are oref0's.
 - `roundBasalDown_le`: `round_basal.down(M)` is between 0 and `M` (same conditions on `M`).
+- `roundBasalDown_grid`, `f04_fixed_step`: moreover `M ≤ r + 1/s + M/2^50 + 2^-90`, where
+  `1/s` is the pump step at `M`: the corrected rate is at most one step below `maxSafeBasal`
+  (up to double rounding), so the fix never under-doses by more than one step. Added after
+  the review of the corrected version: `f04_fixed` alone would also hold for a fix that
+  issued 0.
 - `f04_example`: `current_basal` 0.5, `max_basal` 0.83, BG 300 rising: oref0 issues 0.85,
   the corrected version 0.8 U/h.
 
@@ -237,11 +242,11 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 - `generateFixed_eq`: if the F-24 trigger does not hold, `generateFixed inp = generate inp`.
 - `triggers_nil`: `aid-lean --fixed-triggers` prints no trigger exactly when none holds.
 
-**The safety rules without exceptions** (`LeanAID/Fixed/Proofs/Safety.lean`)
+**The safety rules restated for the corrected version** (`LeanAID/Fixed/Proofs/Safety.lean`). Like oref0's, they constrain the rates the controller issues, not a temp it leaves running.
 
 | rule | faithful version (`LeanAID.Proofs`) | corrected version (`LeanAID.Fixed`) |
 |---|---|---|
-| R1, R2 rate ceiling | `rate_le_roundBasal_maxSafeBasal`: valid input, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed`: `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition |
+| R1, R2 rate ceiling | `rate_le_roundBasal_maxSafeBasal`: valid input, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed`: `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition; issued rates only: a running temp above `maxSafeBasal` can still be kept, as in oref0 (F-26, F-27) |
 | R12 unreliable CGM data | `cgm_unreliable_no_increase`: error code, noise, flat, or a **dated** reading too old or in the future; not for undated readings (`undated_glucose_max_rate`) | `cgm_unreliable_no_increase_fixed`: the same, **and undated readings**, also with `max_basal` missing; no microbolus, no increase |
 | R12 (implementation condition) | `cgmError_no_increase` | `cgmError_no_increase_fixed` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
@@ -279,6 +284,15 @@ are not restated.
 
 ## What is not proved as intended
 
+- **Temps left running above `maxSafeBasal`.** The F-04 step changes only issued rates, so
+  the corrected version keeps a running temp above `maxSafeBasal` as oref0 does: within 20 %
+  of the request through `setTempBasal` (F-26), and at high glucose any running temp at or
+  above the request whose remaining extra insulin is below `2 × insulinReq` (F-27). Checked
+  with `aid-lean --fixed` on F-27's input (8 U/h kept with `maxSafeBasal` 3.5) and by the
+  review of the corrected version (0.85 U/h kept with 0.83, 1.9 U/h with 1.83). R1 for the
+  corrected version is about issued rates only. Making it hold for running temps would need
+  the F-04 step to replace a kept temp above `maxSafeBasal`, as `postF12` does under the F-12
+  trigger; that is not done.
 - **oref0's own tests on the patched copy** (`scripts/fixes/test.js`). The prompt asks for
   the same passes and failures as unpatched oref0. This holds for F-04, F-12, F-23 and F-24
   alone (234 pass, 10 fail, as unpatched). It does not hold for F-11: with all five patches

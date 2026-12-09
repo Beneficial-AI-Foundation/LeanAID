@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T13:32:51.726Z",
+ "generated": "2026-12-09T13:37:52.068Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -31,7 +31,7 @@
  },
  "theorems": {
   "total": 318,
-  "headline": 101,
+  "headline": 102,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_roundBasal_maxSafeBasal",
    "LeanAID.Proofs.rate_le_maxSafeBasal_of_grid",
@@ -102,6 +102,7 @@
    "LeanAID.Iob.Q6.q6_fixed_keeps",
    "LeanAID.Fixed.determineBasalF04_eq",
    "LeanAID.Fixed.f04_fixed",
+   "LeanAID.Fixed.f04_fixed_step",
    "LeanAID.Fixed.roundBasalDown_le",
    "LeanAID.Fixed.f04_example",
    "LeanAID.Fixed.determineBasalF11_eq",
@@ -135,7 +136,7 @@
    "LeanAID.Fixed.rate_double_fixed",
    "LeanAID.Fixed.validInputFixed_of_valid"
   ],
-  "fixed": 130
+  "fixed": 132
  },
  "axioms": [
   "Classical.choice",
@@ -175,6 +176,6 @@
   "core": 3196,
   "proofs": 4854,
   "spec": 107,
-  "fixed": 3151
+  "fixed": 3221
  }
 }
