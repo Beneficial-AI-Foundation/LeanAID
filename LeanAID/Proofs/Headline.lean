@@ -28,10 +28,14 @@ theorem units_needs_prelude {inp : DBInputs} (hv : ValidInput inp) {u : JsNum}
 /-- **H2 (R5, R6, R7): microbolus limits.** For valid input, if `determine_basal`
     issues a microbolus of `u` units (a finite number), then `u > 0`; the
     microbolus is the one the SMB block computed, so it is at most `maxBolus`
-    (lines 1078-1095); IOB plus `u` does not exceed `max_iob`; and the last bolus
-    was more than `SMBInterval` minutes ago. The two bounds hold up to double
-    rounding: relative 2^-50 (resp. 2^-44) plus at most 2^-90 (resp. 2^-79) units
-    (FINDINGS F-16). -/
+    (lines 1078-1095); IOB plus `u` does not exceed `max_iob`; and the time since
+    `iob_data.lastBolusTime`, rounded to 0.1 minute, exceeds `SMBInterval` (so the
+    actual gap is more than `SMBInterval − 0.05` minutes). The two bounds hold up to
+    double rounding: relative 2^-50 (resp. 2^-44) plus at most 2^-90 (resp. 2^-79)
+    units (FINDINGS F-16). `maxBolus` and `SMBInterval` are the code's own
+    `smbMaxBolus` and `smbInterval`. Not stated here: that `u` is at most half of
+    `insulinReq` (a lemma on the computed value, `smbMicroBolus_le`), and that `u` is a
+    multiple of the bolus increment (not proved). -/
 theorem microbolus_limits {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     (hu : (determineBasal inp).units = some (.fin u)) :
     ∃ pre, dbPrelude inp = .ok pre ∧

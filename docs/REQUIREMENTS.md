@@ -70,7 +70,10 @@ the bolus increment. *Sources:* SR2011 1.3.1 (maximum bolus dosage limit), 1.3.2
 doubles the microbolus can be one ulp above maxBolus; F-16). It does **not** state "at
 most half of insulinReq" or "a multiple of the bolus increment". Half of insulinReq (with
 the same tolerance) is proved as a lemma (`smbMicroBolus_le`) but is not part of the
-headline statement; the increment property is not proved.
+headline statement: it bounds the value the SMB block computes, not the issued result. The
+increment property is not proved. `maxBolus` is bounded through the code's own
+`smbMaxBolus`, which the theorem does not restate, and valid input puts no upper bound on
+`maxSMBBasalMinutes` or `maxUAMSMBBasalMinutes`, so `maxBolus` can be large.
 
 **R6 – Microbolus never exceeds max IOB.** For valid input, if a microbolus is issued
 then `iob + units ≤ max_iob`. *Sources:* SR2011 1.3.16 (adapted: it requires the unabsorbed part of an extended
@@ -83,7 +86,12 @@ doubles, F-16).
 **R7 – Microbolus spacing.** A microbolus is issued only if the last bolus was more than
 `SMBInterval` minutes ago (default 3, clamped to 1–10). *Sources:* SR2011 1.3.5 (adapted: it forbids
 starting a bolus while another is in progress; oref0's analogue is a minimum spacing
-between microboluses). *Status:* **proved** (`microbolus_limits`: lastBolusAge > SMBInterval).
+between microboluses). *Status:* **proved for the rounded age** (`microbolus_limits`): a
+microbolus is issued only if the time since `iob_data.lastBolusTime`, rounded to 0.1
+minute, exceeds `SMBInterval` as the code computes it (`smbInterval`). The unrounded gap is
+therefore more than `SMBInterval − 0.05` minutes: a gap of 2.95 minutes passes the check
+when `SMBInterval` is 2.97 (rounded age 3.0). That the gap is measured from the last bolus
+actually logged is proved separately for legal runs (`Time.p5_gap`).
 
 ## B. Hypoglycaemia protection
 
