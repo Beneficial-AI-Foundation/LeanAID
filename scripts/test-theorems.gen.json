@@ -40,7 +40,7 @@
   "status": "test assertions proved by evaluation; general theorem not proved (planned)"
  },
  "DB-22": {
-  "theorem": "iob_at_max (DB_22_general)",
+  "theorem": "iob_at_max_formula (DB_22_general)",
   "status": "proved: general theorem + instance; test assertions by evaluation (DB_22_test)"
  },
  "DB-23": {

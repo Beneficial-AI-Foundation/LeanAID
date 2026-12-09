@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T14:04:22.132Z",
+ "generated": "2026-12-09T14:18:01.942Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -30,16 +30,20 @@
   ]
  },
  "theorems": {
-  "total": 316,
-  "headline": 97,
+  "total": 335,
+  "headline": 101,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_maxSafeBasal_formula",
    "LeanAID.Proofs.getMaxSafeBasal_r1",
    "LeanAID.Proofs.rate_le_maxSafeBasal_of_grid",
-   "LeanAID.Proofs.microbolus_limits",
+   "LeanAID.Proofs.microbolus_limits_formula",
+   "LeanAID.Proofs.smbMaxBolus_r5",
+   "LeanAID.Proofs.smbInterval_r7",
+   "LeanAID.Proofs.lastBolusAge_r7",
    "LeanAID.Proofs.microbolus_le_half_insulinReq",
    "LeanAID.Proofs.low_glucose_suspend_dur",
-   "LeanAID.Proofs.iob_at_max",
+   "LeanAID.Proofs.iob_at_max_formula",
+   "LeanAID.Proofs.adjustedBasal_r11",
    "LeanAID.Proofs.cgmError_no_increase_dur",
    "LeanAID.Proofs.missing_current_basal",
    "LeanAID.Proofs.missing_targets",
@@ -123,15 +127,15 @@
    "LeanAID.Fixed.cgmError_no_increase_fixed_dur",
    "LeanAID.Fixed.missing_max_basal_fixed",
    "LeanAID.Fixed.low_glucose_suspend_fixed",
-   "LeanAID.Fixed.microbolus_limits_fixed",
-   "LeanAID.Fixed.iob_at_max_fixed",
+   "LeanAID.Fixed.microbolus_limits_fixed_formula",
+   "LeanAID.Fixed.iob_at_max_fixed_formula",
    "LeanAID.Fixed.missing_current_basal_fixed",
    "LeanAID.Fixed.missing_targets_fixed_err",
    "LeanAID.Fixed.missing_iob_full_fixed",
    "LeanAID.Fixed.rate_double_fixed",
    "LeanAID.Fixed.validInputFixed_of_valid"
   ],
-  "fixed": 136
+  "fixed": 138
  },
  "axioms": [
   "Classical.choice",
@@ -169,8 +173,8 @@
  },
  "linesOfLean": {
   "core": 3196,
-  "proofs": 4806,
+  "proofs": 5240,
   "spec": 107,
-  "fixed": 3260
+  "fixed": 3307
  }
 }

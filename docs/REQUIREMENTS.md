@@ -80,29 +80,31 @@ at most `maxBolus` (oref0's `maxSMBBasalMinutes` / `maxUAMSMBBasalMinutes` worth
 `current_basal`, default 30 minutes), at most half of `insulinReq`, and a multiple of
 the bolus increment. *Sources:* SR2011 1.3.1 (maximum bolus dosage limit), 1.3.2
 (bolus increments); HA2010 1.1. *Status:* **partly proved, up to double rounding**:
-`microbolus_limits` states `u > 0` and `u ≤ maxBolus + maxBolus/2^50 + 2^-90` (in
-doubles the microbolus can be one ulp above maxBolus; F-16).
+`microbolus_limits_formula` states `u > 0` and `u ≤ maxBolus + maxBolus/2^50 + 2^-90` (in
+doubles the microbolus can be one ulp above maxBolus; F-16), with `maxBolus` written out
+from the inputs (`r5MaxBolus`: `round(current_basal × minutes / 60, 1)`, the minutes chosen
+as oref0 does, lines 1080-1093; `smbMaxBolus_r5` proves that oref0 computes it).
 `microbolus_le_half_insulinReq` states that every issued microbolus is finite and
 `u ≤ insulinReq/2 + insulinReq/2^50 + 2^-90`, where `insulinReq` is the value the SMB block
 receives (`smbInsulinReq`, lines 1058-1068). The increment property ("a multiple of the
-bolus increment") is not proved. `maxBolus` is bounded through the code's own
-`smbMaxBolus`, which the theorem does not restate, and valid input puts no upper bound on
+bolus increment") is not proved. Valid input puts no upper bound on
 `maxSMBBasalMinutes` or `maxUAMSMBBasalMinutes`, so `maxBolus` can be large.
 
 **R6 – Microbolus never exceeds max IOB.** For valid input, if a microbolus is issued
 then `iob + units ≤ max_iob`. *Sources:* SR2011 1.3.16 (adapted: it requires the unabsorbed part of an extended
 bolus to be counted as insulin on board; we generalise to "account for all insulin on
 board"); HA2010 3.1.3 (incorrect IOB), 1.1. *Status:* **proved up to double rounding**
-(`microbolus_limits`: `iob + u ≤ max_iob + (max_iob − iob)/2^44 + 2^-79` for a finite
+(`microbolus_limits_formula`: `iob + u ≤ max_iob + (max_iob − iob)/2^44 + 2^-79` for a finite
 microbolus u; the excess comes from rounding `max_iob − iob` and the microbolus to
 doubles, F-16).
 
 **R7 – Microbolus spacing.** A microbolus is issued only if the last bolus was more than
 `SMBInterval` minutes ago (default 3, clamped to 1–10). *Sources:* SR2011 1.3.5 (adapted: it forbids
 starting a bolus while another is in progress; oref0's analogue is a minimum spacing
-between microboluses). *Status:* **proved for the rounded age** (`microbolus_limits`): a
-microbolus is issued only if the time since `iob_data.lastBolusTime`, rounded to 0.1
-minute, exceeds `SMBInterval` as the code computes it (`smbInterval`). The unrounded gap is
+between microboluses). *Status:* **proved for the rounded age** (`microbolus_limits_formula`): a
+microbolus is issued only if `iob_data.lastBolusTime` is a number and the time since it,
+rounded to 0.1 minute, exceeds `SMBInterval`, written out as stated here (`r7Interval`;
+`smbInterval_r7` proves that oref0 computes it). The unrounded gap is
 therefore more than `SMBInterval − 0.05` minutes: a gap of 2.95 minutes passes the check
 when `SMBInterval` is 2.97 (rounded age 3.0). That the gap is measured from the last bolus
 actually logged is proved separately for legal runs (`Time.p5_gap`).
@@ -149,7 +151,10 @@ history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
 sensitivity-adjusted basal `round_basal(current_basal × sensitivityRatio)`, where
 `sensitivityRatio` comes from autosens or a temp target.
 *Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates set
-(`iob_at_max`), stated through the code's own `adjustedBasal`. Not covered: a running temp
+(`iob_at_max_formula`), with the adjusted basal written out from the profile, autosens and
+the target (`r11Basal`, `r11Ratio`; `adjustedBasal_r11` proves that oref0 computes it). The
+formula for `sensitivityRatio` is transcribed from oref0 (lines 249-281), since R11 does not
+fix it. Not covered: a running temp
 that oref0 keeps because it is within 20 % of that basal, which can be up to about 25 %
 above it (as in F-26); a cancel (rate 0, duration 0), which resumes the scheduled basal,
 above the adjusted basal when the ratio is below 1 (with `skip_neutral_temps`, oref0

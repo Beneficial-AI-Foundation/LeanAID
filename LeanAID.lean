@@ -21,6 +21,7 @@ import LeanAID.Proofs.Hypo
 import LeanAID.Proofs.MaxIob
 import LeanAID.Proofs.Smb
 import LeanAID.Proofs.Headline
+import LeanAID.Proofs.Formula
 import LeanAID.Proofs.ValidCheck
 import LeanAID.Proofs.Lifted
 
@@ -61,3 +62,4 @@ import LeanAID.Fixed.Combined
 import LeanAID.Fixed.Proofs.Combined
 import LeanAID.Fixed.Proofs.MaxBasalLgs
 import LeanAID.Fixed.Proofs.Safety
+import LeanAID.Fixed.Proofs.Formula

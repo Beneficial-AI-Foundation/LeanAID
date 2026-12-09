@@ -11,6 +11,12 @@ conclusions) and deleted; the table has not been re-run with them.
 M04 (row below) was a specification gap: H1 was stated through `getMaxSafeBasal`. The headline
 H1 is now `rate_le_maxSafeBasal_formula`, with R1's formula written out; with M04 applied by
 hand (2026-12-09), its lemma `getMaxSafeBasal_r1` no longer builds.
+H2 and H4 are likewise restated with their limits written out (`microbolus_limits_formula`,
+`iob_at_max_formula`). Checked by hand the same day, with mutations not in this table:
+`maxSMBBasalMinutes / 60` → `/ 30`, the unannounced-meal default 30 → 60 minutes, the
+`SMBInterval` default 3 → 1, and the half-basal temp target default 160 → 200 each break
+only the new lemmas (`smbMaxBolus_r5`, `smbInterval_r7`, `adjustedBasal_r11`). M22 and
+removing the `autosens_max` cap on the temp-target ratio already broke earlier lemmas.
 
 Columns: **safety theorem broke**: the proof of a headline theorem (`scripts/headline.txt`)
 or of a general theorem lifted from oref0's tests (`Proofs/Lifted.lean`) failed.

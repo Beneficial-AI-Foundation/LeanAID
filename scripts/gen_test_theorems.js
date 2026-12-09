@@ -62,10 +62,13 @@ function instance(id, cn) {
         '         c.rate = some (.fin x) ∧ (Binary64.rd x = x → x = 0))) :=\n' +
         '  low_glucose_suspend_dur ' + V + ' ' + P + ' (Or.inl (by decide +kernel)) (Or.inr (by decide +kernel))'];
     case 'DB-22':
-      return ['iob_at_max',
-        'theorem ' + nm(id) + '_general : (determineBasal ' + I + ').units = none ∧\n' +
-        '    ∃ b, (preOf ' + I + ').basal = .fin b ∧ ∀ r, (determineBasal ' + I + ').rate = some (.fin r) → 0 ≤ r ∧ r ≤ b :=\n' +
-        '  iob_at_max (i := 3.5) (mi := 2.5) ' + V + ' ' + P + ' (by decide +kernel) (by decide +kernel) (by decide +kernel)'];
+      return ['iob_at_max_formula',
+        'theorem ' + nm(id) + '_general : ∀ p, ' + I + '.profile = some p → (determineBasal ' + I + ').units = none ∧\n' +
+        '    ∀ cb mn mx r, p.current_basal = some (.fin cb) → p.min_bg = some (.fin mn) → p.max_bg = some (.fin mx) →\n' +
+        '      (determineBasal ' + I + ').rate = some (.fin r) →\n' +
+        '      0 ≤ r ∧ r ≤ r11Basal p cb (r11Ratio p ' + I + '.autosens_data (Binary64.rd (Binary64.rd (mn + mx) / 2))) := by\n' +
+        '  intro p hp; cases hp\n' +
+        '  exact iob_at_max_formula (i := 3.5) (mi := 2.5) ' + V + ' ' + P + ' rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)'];
     case 'DB-08': case 'DB-13': case 'DB-14': case 'DB-26': case 'DB-27': case 'DB-28': case 'DB-34': case 'DB-64':
       return ['low_eventual_rate_le_basal',
         'theorem ' + nm(id) + '_general : ∃ b, (preOf ' + I + ').basal = .fin b ∧\n' +
@@ -110,6 +113,7 @@ out.push('  order" (each `.*` of the regex separates pieces; a literal `.` is re
 out.push('-/');
 out.push('import LeanAID.Proofs.Lifted');
 out.push('import LeanAID.Proofs.ValidCheck');
+out.push('import LeanAID.Proofs.Formula');
 out.push('import LeanAID.Conformance.Data.DetermineBasalData');
 out.push('import LeanAID.Conformance.Data.SmallData');
 out.push('');

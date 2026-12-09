@@ -10,6 +10,7 @@
 -/
 import LeanAID.Proofs.Lifted
 import LeanAID.Proofs.ValidCheck
+import LeanAID.Proofs.Formula
 import LeanAID.Conformance.Data.DetermineBasalData
 import LeanAID.Conformance.Data.SmallData
 
@@ -152,9 +153,12 @@ theorem DB_22_test :
       reasonHas r ["IOB ", " > max_iob "]) = true := by
   decide +kernel
 
-theorem DB_22_general : (determineBasal DetermineBasalData.c12.input).units = none ∧
-    ∃ b, (preOf DetermineBasalData.c12.input).basal = .fin b ∧ ∀ r, (determineBasal DetermineBasalData.c12.input).rate = some (.fin r) → 0 ≤ r ∧ r ≤ b :=
-  iob_at_max (i := 3.5) (mi := 2.5) (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+theorem DB_22_general : ∀ p, DetermineBasalData.c12.input.profile = some p → (determineBasal DetermineBasalData.c12.input).units = none ∧
+    ∀ cb mn mx r, p.current_basal = some (.fin cb) → p.min_bg = some (.fin mn) → p.max_bg = some (.fin mx) →
+      (determineBasal DetermineBasalData.c12.input).rate = some (.fin r) →
+      0 ≤ r ∧ r ≤ r11Basal p cb (r11Ratio p DetermineBasalData.c12.input.autosens_data (Binary64.rd (Binary64.rd (mn + mx) / 2))) := by
+  intro p hp; cases hp
+  exact iob_at_max_formula (i := 3.5) (mi := 2.5) (validInputB_sound (by decide +kernel)) (okOf (by decide +kernel)) rfl (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /-- DB-23: should temp to 0 when LOW w/ positive IOB -/
 theorem DB_23_test :
