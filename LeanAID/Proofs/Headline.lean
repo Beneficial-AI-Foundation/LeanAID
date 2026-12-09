@@ -136,7 +136,9 @@ theorem microbolus_le_half_insulinReq {inp : DBInputs} (hv : ValidInput inp) {x 
 /-- **H4 (R11): insulin on board at or above max_iob.** For valid input, if the
     prelude succeeds and IOB is at least `max_iob`, then every finite issued rate
     is at most the (sensitivity-adjusted) basal `pre.basal` and no microbolus is
-    issued. -/
+    issued. Not bounded by this theorem: a running temp left in place when no rate is
+    set (oref0 keeps one within 20 % of the request, so up to about 25 % above
+    `pre.basal`), and the scheduled basal resumed after a cancel (rate 0, duration 0). -/
 theorem iob_at_max {inp : DBInputs} (hv : ValidInput inp) {pre : Pre} (hpre : dbPrelude inp = .ok pre)
     {i mi : Rat} (hi : pre.iobd.iob = some (.fin i)) (hmi : pre.max_iob = .fin mi) (hle : mi ≤ i) :
     (determineBasal inp).units = none ∧

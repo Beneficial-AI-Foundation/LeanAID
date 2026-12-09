@@ -20,7 +20,7 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | HA2010 1.1; SR2011 1.3.14 | R8 low glucose suspend | `low_glucose_suspend`, `low_glucose_suspend_dur` | DB-23–25 | proved, relative to oref0's threshold (from `min_bg`, not bounded by valid input); zero temp of 30–120 min or NaN duration (F-23); flat data excluded (F-18) |
 | HA2010 1.1 | R9 predicted low suspend | `low_glucose_suspend`, `low_glucose_suspend_dur` | none in oref0's suite (F-01) | proved, except when BG is below threshold and rising (oref0 may then skip the suspend); R8's notes apply |
 | HA2010 1.1 | R10 low eventualBG | (M6) | DB-08, 13, 14, 26–28, 34, 64 | planned |
-| SR2011 1.3.16; HA2010 3.1.3 | R11 IOB ≥ max_iob | `iob_at_max` | DB-22 | proved |
+| SR2011 1.3.16; HA2010 3.1.3 | R11 IOB ≥ max_iob | `iob_at_max` | DB-22 | proved for finite rates set, when the prelude succeeds; a running temp kept up to about 25 % above the adjusted basal, and a cancel resuming the scheduled basal, are not covered |
 | HA2010 3.1.2; SR2011 1.3.12; CFR862 (b)(3)(iv), (b)(1)(vi) | R12 unreliable glucose | `cgm_unreliable_no_increase` (independent hypotheses), `cgmError_no_increase` | DB-44, DB-45 | proved for dated readings; **undated readings not covered, finding F-11** (`undated_glucose_max_rate`) |
 | CFR862 (b)(3)(iv) | R13 missing inputs → error | `missing_current_basal`, `missing_targets`, `missing_iob` | DB-43, DB-46, DB-47 | proved |
 | CFR862 (b)(3)(iv) | R14 other out-of-bounds input | `missing_max_basal_no_clamp` (finding) | differential tests on invalid input (M10) | finding F-06 (oref0 issues rate NaN); `aid-lean --safe` refuses inputs outside the valid domain (shell, not verified) |

@@ -129,9 +129,19 @@ duration and `threshold` notes of R8 apply.
 is below `min_bg`, any issued rate is at most the (sensitivity-adjusted) basal.
 *Sources:* HA2010 1.1. *Status:* **proved** for finite rates (`low_eventual_rate_le_basal`).
 
-**R11 – IOB at or above max_iob.** For valid input, if `iob ≥ max_iob` then any issued
-rate is at most the (sensitivity-adjusted) scheduled basal and no microbolus is issued.
-*Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates (`iob_at_max`).
+**R11 – IOB at or above max_iob.** For valid input whose CGM data, targets, IOB and pump
+history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
+`iob ≥ max_iob` then no microbolus is issued and every finite rate set is at most the
+sensitivity-adjusted basal `round_basal(current_basal × sensitivityRatio)`, where
+`sensitivityRatio` comes from autosens or a temp target.
+*Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates set
+(`iob_at_max`), stated through the code's own `adjustedBasal`. Not covered: a running temp
+that oref0 keeps because it is within 20 % of that basal, which can be up to about 25 %
+above it (as in F-26); a cancel (rate 0, duration 0), which resumes the scheduled basal,
+above the adjusted basal when the ratio is below 1 (with `skip_neutral_temps`, oref0
+cancels any temp at 55 minutes past the hour, lines 924-927); and NaN rates. When the
+prelude fails, for example on a CGM error, R11 does not apply: oref0 can then set the
+scheduled basal, above the adjusted basal.
 
 ## C. Bad or missing data
 
