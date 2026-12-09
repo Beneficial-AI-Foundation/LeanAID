@@ -146,15 +146,21 @@ scheduled basal, above the adjusted basal.
 ## C. Bad or missing data
 
 **R12 – Error-coded or unreliable glucose.** If the glucose reading is an error code
-(BG ≤ 10 or BG = 38), noisy (`noise ≥ 3`), stale (> 12 minutes old) or from the future
-(> 5 minutes), or flat in a way that indicates a failed sensor, then the controller
-does not increase insulin: it either replaces a running high temp by the basal rate,
-shortens a long zero temp to 30 minutes, or issues nothing; it never issues a
-microbolus. *Sources:* HA2010 3.1.2 ("calculator uses obsolete BG readings"); SR2011
+(BG ≤ 10 or BG = 38), noisy (`noise ≥ 3`), stale (age rounded to 0.1 minute above 12
+minutes, so at least 12.05 minutes old) or from the future (at least 5.05 minutes
+ahead), or flat in a way that indicates a failed sensor, then the controller does not
+increase insulin: it either replaces a running temp above the scheduled basal by the
+scheduled basal for 30 minutes, replaces a running zero temp of more than 30 minutes by a
+30-minute zero temp, or issues nothing; it never issues a microbolus. *Sources:* HA2010 3.1.2 ("calculator uses obsolete BG readings"); SR2011
 1.3.12 (age of the BG reading); CFR862 (b)(3)(iv) (safe operation when data is
 outside the specified bounds), (b)(1)(vi) (safe therapy when communication is lost).
-*Status:* proved for readings that carry a date (`cgm_unreliable_no_increase`).
-oref0 does not meet R12 for undated readings: finding F-11.
+*Status:* proved for readings that carry a date, with the durations
+(`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`; the older
+`cgm_unreliable_no_increase` and `cgmError_no_increase` state only the rates, so a cancel
+would also satisfy them). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
+without a date, which oref0 does not treat as stale (finding F-11); a `noise` that is not
+a number, which counts as not noisy; and a running temp whose rate is missing, which
+oref0 leaves running.
 
 **R13 – Missing required inputs.** If `current_basal`, `min_bg`/`max_bg`, or the IOB data
 (or its `iob`/`activity` fields) are missing, the controller returns an error and no

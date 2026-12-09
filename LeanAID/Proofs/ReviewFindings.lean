@@ -137,6 +137,50 @@ theorem cgm_unreliable_no_increase {inp : DBInputs} {p : Profile} {gs : GlucoseS
     simp [this]
   · simp [h]
 
+/-- The input-level conditions of `cgm_unreliable_no_increase` imply oref0's `cgmError`
+    (the same derivation as in that theorem). -/
+theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
+    (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
+            (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
+            (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
+            cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
+    cgmError (gluVals (.fin inp.clock.now) gs) = true := by
+  unfold cgmError
+  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, h⟩ | h
+  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
+      unfold cgmBad gluVals; simp only [hb, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.le_fin, JsNum.seq_fin, decide_eq_true_eq, Bool.or_eq_true]
+      rcases h with h | h
+      · left; left; exact h
+      · left; right; exact h
+    simp [this]
+  · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
+      unfold cgmBad gluVals; simp only [hn, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.ge_fin, decide_eq_true_eq, Bool.or_eq_true]
+      right; exact h
+    simp [this]
+  · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
+      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int])
+      have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
+      rwa [hz] at h
+    simp [this]
+  · simp [h]
+
+/-- **H5a (R12), with independent hypotheses and durations.** Under the hypotheses of
+    `cgm_unreliable_no_increase`, oref0's result satisfies `CgmSafe`: no microbolus; a
+    running temp above the scheduled basal is replaced by the scheduled basal for 30
+    minutes; a running zero temp of more than 30 minutes is shortened to 30 minutes, not
+    cancelled; otherwise nothing is issued. The same exceptions apply: undated readings
+    (F-11) and a NaN `noise` are not covered. -/
+theorem cgm_unreliable_no_increase_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
+    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
+    (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
+            (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
+            (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
+            cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
+    CgmSafe inp p (determineBasal inp) :=
+  cgmError_no_increase_dur hp hcb hgs (cgmError_of_unreliable hbad)
+
 /-! ### F-12: missing `max_basal` disables the clamp -/
 
 /-- **F-12.** Without `max_basal` and `max_daily_basal`, `maxSafeBasal` is NaN, the

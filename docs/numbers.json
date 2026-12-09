@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T13:01:11.597Z",
+ "generated": "2026-12-09T13:10:31.568Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -30,8 +30,8 @@
   ]
  },
  "theorems": {
-  "total": 312,
-  "headline": 97,
+  "total": 315,
+  "headline": 99,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_roundBasal_maxSafeBasal",
    "LeanAID.Proofs.rate_le_maxSafeBasal_of_grid",
@@ -41,6 +41,7 @@
    "LeanAID.Proofs.low_glucose_suspend_dur",
    "LeanAID.Proofs.iob_at_max",
    "LeanAID.Proofs.cgmError_no_increase",
+   "LeanAID.Proofs.cgmError_no_increase_dur",
    "LeanAID.Proofs.missing_current_basal",
    "LeanAID.Proofs.missing_targets",
    "LeanAID.Proofs.missing_iob",
@@ -49,6 +50,7 @@
    "LeanAID.Proofs.roundBasal_monotone",
    "LeanAID.Proofs.setTempBasal_rate_bound",
    "LeanAID.Proofs.cgm_unreliable_no_increase",
+   "LeanAID.Proofs.cgm_unreliable_no_increase_dur",
    "LeanAID.Proofs.undated_glucose_max_rate",
    "LeanAID.Proofs.missing_max_basal_no_clamp",
    "LeanAID.Time.issued_temp_ok",
@@ -169,7 +171,7 @@
  },
  "linesOfLean": {
   "core": 3196,
-  "proofs": 4702,
+  "proofs": 4794,
   "spec": 107,
   "fixed": 3151
  }

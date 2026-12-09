@@ -50,6 +50,52 @@ theorem cgmError_no_increase {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
       · refine ⟨rfl, Or.inr (Or.inr ⟨rfl, ?_⟩)⟩
         intro ct' hct'; cases hct'; simpa using h1
 
+/-- What oref0 does on unusable CGM data, with durations (R12): no microbolus, and
+    exactly one of
+    - a running temp above the scheduled basal is replaced by the scheduled basal for
+      30 minutes;
+    - a running zero temp of more than 30 minutes is replaced by a zero temp of
+      30 minutes (shortened, not cancelled);
+    - no rate and no duration are issued, and the running temp, if any, is neither above
+      the scheduled basal nor a zero temp of more than 30 minutes. -/
+def CgmSafe (inp : DBInputs) (p : Profile) (r : Result) : Prop :=
+  r.units = none ∧
+  ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
+      r.rate = some (profileCurrentBasal p) ∧ r.duration = some 30) ∨
+   (∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = false ∧
+      (ct.rate.js =ʲ 0) = true ∧ (ct.duration.js >ʲ 30) = true ∧
+      r.rate = some 0 ∧ r.duration = some 30) ∨
+   (r.rate = none ∧ r.duration = none ∧ ∀ ct, inp.currenttemp = some ct →
+      (ct.rate.js >ʲ profileCurrentBasal p) = false ∧
+      (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = false))
+
+/-- **H5a (R12) with durations.** Under the hypotheses of `cgmError_no_increase`,
+    oref0's result satisfies `CgmSafe`: in particular a long zero temp is shortened to
+    30 minutes, never cancelled (a cancel would resume the scheduled basal).
+    `cgmError_no_increase` states only the rates, so a cancel would also satisfy it. -/
+theorem cgmError_no_increase_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
+    (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
+    (herr : cgmError (gluVals (.fin inp.clock.now) gs) = true) :
+    CgmSafe inp p (determineBasal inp) := by
+  rw [determineBasal_cgmError hp hcb hgs herr]
+  unfold CgmSafe cgmResult
+  cases hct : inp.currenttemp with
+  | none => exact ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl, by simp⟩)⟩
+  | some ct =>
+    simp only
+    by_cases h1 : (ct.rate.js >ʲ profileCurrentBasal p) = true
+    · rw [if_pos h1]; exact ⟨rfl, Or.inl ⟨ct, rfl, h1, rfl, rfl⟩⟩
+    · rw [if_neg h1]
+      have h1' : (ct.rate.js >ʲ profileCurrentBasal p) = false := by simpa using h1
+      by_cases h2 : (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = true
+      · rw [if_pos h2]
+        simp only [Bool.and_eq_true] at h2
+        exact ⟨rfl, Or.inr (Or.inl ⟨ct, rfl, h1', h2.1, h2.2, rfl, rfl⟩)⟩
+      · rw [if_neg h2]
+        have h2' : (ct.rate.js =ʲ 0 && ct.duration.js >ʲ 30) = false := by simpa using h2
+        refine ⟨rfl, Or.inr (Or.inr ⟨rfl, rfl, ?_⟩)⟩
+        intro ct' hct'; cases hct'; exact ⟨h1', h2'⟩
+
 /-- **H5b (R13).** A missing profile or `current_basal` gives an error and no command. -/
 theorem missing_current_basal {inp : DBInputs}
     (h : inp.profile = none ∨ ∃ p, inp.profile = some p ∧ p.current_basal = none) :

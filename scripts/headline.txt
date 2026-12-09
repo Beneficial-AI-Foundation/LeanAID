@@ -7,6 +7,7 @@ LeanAID.Proofs.low_glucose_suspend
 LeanAID.Proofs.low_glucose_suspend_dur
 LeanAID.Proofs.iob_at_max
 LeanAID.Proofs.cgmError_no_increase
+LeanAID.Proofs.cgmError_no_increase_dur
 LeanAID.Proofs.missing_current_basal
 LeanAID.Proofs.missing_targets
 LeanAID.Proofs.missing_iob
@@ -15,6 +16,7 @@ LeanAID.Proofs.roundBasal_overshoot
 LeanAID.Proofs.roundBasal_monotone
 LeanAID.Proofs.setTempBasal_rate_bound
 LeanAID.Proofs.cgm_unreliable_no_increase
+LeanAID.Proofs.cgm_unreliable_no_increase_dur
 LeanAID.Proofs.undated_glucose_max_rate
 LeanAID.Proofs.missing_max_basal_no_clamp
 # Per-call results added by this branch
