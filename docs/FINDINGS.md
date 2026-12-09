@@ -569,26 +569,28 @@ recorded here: a NaN rate is not bounded (F-06), and the bound is stated through
 `getMaxSafeBasal`, so a wrong formula there would not break the theorems (mutation M04,
 `docs/MUTATION.md`). One point is new.
 
-### F-26 — A running temp up to 25 % above `maxSafeBasal` can be left running (R1)
+### F-26 — A running temp about 25 % above the cap can be left running (R1)
 `setTempBasal` (`lib/basal-set-temp.js` lines 24-34) caps the request at `maxSafeBasal`,
 rounds it, and then keeps the running temp instead of issuing a rate when the running rate
 is "close enough": `suggestedRate >= currenttemp.rate * 0.8` (and `<= 1.2 ×`), with more
 than `duration - 10` minutes left and at most 120. It does not check the running rate
 against `maxSafeBasal`. So when `maxSafeBasal` drops while a temp is running, for example
-at a change of the scheduled basal, a temp up to 1.25 × the new cap keeps running:
+at a change of the scheduled basal, a running temp of up to about 1.25 × the new
+issued cap, `round_basal(maxSafeBasal)`, keeps running ("about": the comparison is in
+floating point):
 ```
 node -e 'var t=require("./lib/basal-set-temp");var p={current_basal:0.4,max_basal:2,max_daily_basal:1};console.log(t.getMaxSafeBasal(p),t.setTempBasal(5,30,p,{reason:""},{rate:2,duration:25}))'
 → 1.6 { reason: ' 25m left and 2 ~ req 1.6U/hr: no temp required' }
 ```
 With 2.1 U/h running (more than 1.25 × 1.6) oref0 issues 1.6 U/h. With a 30-minute request
 the temp is kept only while more than 20 minutes are left (21 minutes: kept; 20: replaced),
-so for oref0's own 30-minute temps the excess lasts about 10 minutes; a longer temp set
-elsewhere (at most 120 minutes) can run over the cap until 20 minutes are left.
+so for a 30-minute temp the excess lasts at most about 10 minutes; a longer temp (at most
+120 minutes left) can run over the cap until 20 minutes are left.
 `rate_le_roundBasal_maxSafeBasal` is not contradicted: it bounds the rates oref0 *issues*,
 and here no rate is issued. R1 does not cover the temp left running (`docs/REQUIREMENTS.md`).
-Not proved in this repository; reproduced under Node as above, and the reviewer checked the
-same case in Lean through `determineBasal`, on input that `validInputB` accepts.
+Reproduced under Node as above; not yet proved in this repository.
 `LeanAID/Fixed` cancels a running temp above the cap only when the F-12 trigger holds
 (`docs/FIXED.md`); in general the corrected version keeps oref0's behaviour.
-Effect: small and temporary (at most 25 % over the cap, after a change of settings).
+Effect: small and temporary (about 25 % over the cap at most, after the cap drops while a
+temp is running).
 A fix would keep the running temp only if its rate is at most `round_basal(maxSafeBasal)`.
