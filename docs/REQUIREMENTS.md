@@ -39,6 +39,8 @@ rate by round_basal(maxSafeBasal), which can exceed maxSafeBasal by half a pump
 increment (F-04); `rate_le_maxSafeBasal_of_grid` gives R1 exactly when maxSafeBasal is on
 the pump grid. A NaN rate (`"rate": null`) is not bounded: oref0 can issue one (F-06).
 The bound is relative to the implementation's `getMaxSafeBasal` (mutation M04).
+R1 is about issued rates: when oref0 issues no rate and keeps the running temp, that temp
+can be up to 1.25 × `maxSafeBasal` (F-26).
 
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable

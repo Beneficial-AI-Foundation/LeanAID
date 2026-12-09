@@ -10,7 +10,7 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 
 | source | requirement | theorem | tests / scenarios | status |
 |---|---|---|---|---|
-| SR2011 1.2.5; HA2010 1.1, 2.14; CFR880 (b)(7)(ii) | R1 temp basal ceiling | `rate_le_roundBasal_maxSafeBasal`, `rate_le_maxSafeBasal_of_grid`, `setTempBasal_rate_bound` | DB-18, DB-65–68, STB-05–07, STB-09–10 | proved up to half a pump increment; finding F-04 |
+| SR2011 1.2.5; HA2010 1.1, 2.14; CFR880 (b)(7)(ii) | R1 temp basal ceiling | `rate_le_roundBasal_maxSafeBasal`, `rate_le_maxSafeBasal_of_grid`, `setTempBasal_rate_bound` | DB-18, DB-65–68, STB-05–07, STB-09–10 | proved for finite issued rates, up to half a pump increment; findings F-04, F-06 (NaN rate), F-26 (running temp left above the cap) |
 | SR2011 1.7.1, 1.2.1 | R2 no negative rate | `rate_le_roundBasal_maxSafeBasal` (0 ≤ r) | STB-08 | proved |
 | SR2011 1.2.1; CFR880 (b)(7)(ii) | R3 rounding | `rate_can_exceed_maxSafeBasal`, `roundBasal_overshoot`, `roundBasal_monotone` | DB-01–05, DB-68–70 | finding F-04; strongest true version proved |
 | SR2011 1.2.5 | R4 duration | — | DB-08, DB-14 | planned (NaN durations possible on invalid input, see F-06) |
