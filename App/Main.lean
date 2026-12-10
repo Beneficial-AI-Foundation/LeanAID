@@ -142,7 +142,7 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
     -- docs/DESIGN.md, "What `--safe` rejects": (0) a field the model reads that is `null` or
     -- of an unexpected JSON type (D4), (1) profile/autosens outside V0-V10,
     -- (2) carbs without lastCarbTime (F-06), (3) a glucose reading without a finite date (F-11),
-    -- (4) COB without positive carbs (F-23)
+    -- (4) COB without positive carbs (F-23), (5) a profile without a numeric dia (F-31)
     let optJson (f : Option String) : IO (Option Json) := match f with
       | none => pure none
       | some f => do try pure (some (← readJson f)) catch _ => pure none
@@ -154,6 +154,9 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
       (if !meal.carbs.truthyN || (match meal.lastCarbTime with | some (.fin _) => true | _ => false) then []
        else ["meal data has carbs but no numeric lastCarbTime (F-06)"]) ++
       (match gs.date with | some (.fin _) => [] | _ => ["glucose reading has no date (F-11)"]) ++
+      -- determine-basal does not read `dia`, but insulin on board is computed from the same
+      -- profile; without a numeric `dia` oref0's IOB is 0 whatever was given (F-31).
+      (match (profileOf prj).dia with | some (.fin _) => [] | _ => ["profile has no numeric dia, so insulin on board computed from it is 0 (F-31)"]) ++
       -- Not in oref0: oref0 computes `fractionCarbsLeft = mealCOB / carbs` without a check
       -- (determine-basal.js:709). With COB and no positive carbs it is NaN or infinite, and at
       -- low BG oref0 then issues rate 0 with a NaN duration (F-23).

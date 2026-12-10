@@ -32,7 +32,7 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs**: 355 theorems, no `sorry`, standard axioms only. They include
+4. **Machine-checked proofs**: 361 theorems, no `sorry`, standard axioms only. They include
    safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
    stays within the maximum rate, no insulin when glucose is below oref0's low threshold, no extra boluses and no
    rate set above the sensitivity-adjusted normal rate at the insulin-on-board limit, bad sensor data never adds insulin),
@@ -107,7 +107,7 @@ One decision, as `oref0-determine-basal`:
 ```
 
 `--safe` refuses inputs with an undated glucose reading, a missing maximum-basal setting,
-carbs without a meal time, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
+carbs without a meal time, a profile without a numeric `dia` (F-31), or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
 wrongly typed values (D4).
 

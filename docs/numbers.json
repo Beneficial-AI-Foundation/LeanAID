@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-09T15:38:36.061Z",
+ "generated": "2026-12-10T13:11:39.758Z",
  "oref0": "88cf032aa74ff25f69464a7d9cd601ee3940c0b3 (0.7.1)",
  "tests": {
   "blocks": 116,
@@ -32,16 +32,16 @@
   ]
  },
  "rules": {
-  "proved": 11,
-  "inPart": 5,
+  "proved": 12,
+  "inPart": 4,
   "doesNotHold": 2,
   "toProve": 3,
   "byConstructionOrTesting": 2,
   "total": 23
  },
  "theorems": {
-  "total": 355,
-  "headline": 110,
+  "total": 361,
+  "headline": 114,
   "headlineNames": [
    "LeanAID.Proofs.rate_le_maxSafeBasal_formula",
    "LeanAID.Proofs.getMaxSafeBasal_r1",
@@ -59,6 +59,8 @@
    "LeanAID.Proofs.resistance_lowers_threshold",
    "LeanAID.Proofs.noisy_no_multiplier_no_suspend",
    "LeanAID.Proofs.history_mismatch_cancels_at_45",
+   "LeanAID.Proofs.history_mismatch_cancels",
+   "LeanAID.Proofs.history_ended_cancels",
    "LeanAID.Proofs.missing_activity_keeps_temp_at_45",
    "LeanAID.Proofs.iob_at_max_formula",
    "LeanAID.Proofs.iob_at_max_input",
@@ -69,11 +71,13 @@
    "LeanAID.Proofs.missing_iob_full",
    "LeanAID.Proofs.rate_can_exceed_maxSafeBasal",
    "LeanAID.Proofs.roundBasal_overshoot",
+   "LeanAID.Proofs.roundBasal_overshoot_step",
    "LeanAID.Proofs.roundBasal_monotone",
    "LeanAID.Proofs.setTempBasal_rate_bound",
    "LeanAID.Proofs.cgm_unreliable_no_increase_dur",
    "LeanAID.Proofs.undated_glucose_max_rate",
    "LeanAID.Proofs.missing_max_basal_no_clamp",
+   "LeanAID.Proofs.iobTotal_no_dia",
    "LeanAID.Proofs.kept_temp_above_cap",
    "LeanAID.Time.issued_temp_ok",
    "LeanAID.Proofs.rate_double",
@@ -192,7 +196,7 @@
  },
  "linesOfLean": {
   "core": 3196,
-  "proofs": 5597,
+  "proofs": 5730,
   "spec": 107,
   "fixed": 3307
  }

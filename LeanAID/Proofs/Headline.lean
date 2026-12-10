@@ -203,6 +203,30 @@ theorem rate_can_exceed_maxSafeBasal :
 theorem roundBasal_overshoot {M : Rat} (m : Option String) (h0 : 0 ≤ M) :
     rbR M m ≤ M + 1/40 + (M + 1) / 2 ^ 50 ∨ (10 ≤ M ∧ rbR M m ≤ M + 1/20 + (M + 1) / 2 ^ 50) := rbR_le m h0
 
+/-- The pump step `round_basal` uses for a rate `M`: 1/40 or 1/20 U/h below 1 U/h
+    (by pump model), 1/20 below 10 U/h, 1/10 from 10 U/h. -/
+def rbStepScale (M : Rat) (m : Option String) : Rat :=
+  if M < 1 then lowestRateScale m else if M < 10 then 20 else 10
+
+/-- **H6 (R3), per pump step.** Rounding puts a rate at most half of its own pump step above
+    `M`: below 1 U/h, 1/80 U/h on pumps whose model ends in 23 or 54 (step 0.025) and 1/40 U/h
+    on others; from 1 U/h to below 10 U/h, 1/40 U/h; from 10 U/h, 1/20 U/h. Plus double
+    rounding of relative size 2^-50. -/
+theorem roundBasal_overshoot_step {M : Rat} (m : Option String) (h0 : 0 ≤ M) :
+    rbR M m ≤ M + 1 / (2 * rbStepScale M m) + (M + 1) / 2 ^ 50 := by
+  have ht := tiny_pos; have ht' := tiny_le
+  unfold rbR rbStepScale
+  by_cases hx1 : M < 1
+  · simp only [hx1, ite_true]
+    rcases lowestRateScale_cases m with hm | hm <;> rw [hm]
+    · have := rts_le_add (x := M) (s := 20) (by decide) h0; grind
+    · have := rts_le_add (x := M) (s := 40) (by decide) h0; grind
+  · by_cases hx10 : M < 10
+    · simp only [hx1, hx10, ite_true, ite_false]
+      have := rts_le_add (x := M) (s := 20) (by decide) h0; grind
+    · simp only [hx1, hx10, ite_false]
+      have := rts_le_add (x := M) (s := 10) (by decide) h0; grind
+
 /-- **H6 (R3).** Rounding is monotone: it never reorders two rates. -/
 theorem roundBasal_monotone {x y : Rat} (m : Option String) (h : x ≤ y) : rbR x m ≤ rbR y m := rbR_mono m h
 

@@ -15,6 +15,8 @@ LeanAID.Proofs.low_min_bg_doses_at_45
 LeanAID.Proofs.resistance_lowers_threshold
 LeanAID.Proofs.noisy_no_multiplier_no_suspend
 LeanAID.Proofs.history_mismatch_cancels_at_45
+LeanAID.Proofs.history_mismatch_cancels
+LeanAID.Proofs.history_ended_cancels
 LeanAID.Proofs.missing_activity_keeps_temp_at_45
 LeanAID.Proofs.iob_at_max_formula
 LeanAID.Proofs.iob_at_max_input
@@ -25,11 +27,13 @@ LeanAID.Proofs.missing_targets
 LeanAID.Proofs.missing_iob_full
 LeanAID.Proofs.rate_can_exceed_maxSafeBasal
 LeanAID.Proofs.roundBasal_overshoot
+LeanAID.Proofs.roundBasal_overshoot_step
 LeanAID.Proofs.roundBasal_monotone
 LeanAID.Proofs.setTempBasal_rate_bound
 LeanAID.Proofs.cgm_unreliable_no_increase_dur
 LeanAID.Proofs.undated_glucose_max_rate
 LeanAID.Proofs.missing_max_basal_no_clamp
+LeanAID.Proofs.iobTotal_no_dia
 LeanAID.Proofs.kept_temp_above_cap
 # Per-call results added by this branch
 LeanAID.Time.issued_temp_ok

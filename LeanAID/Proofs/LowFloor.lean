@@ -321,4 +321,69 @@ theorem missing_activity_keeps_temp_at_45 :
       (determineBasal inp).error = some "Error: iob_data missing some property. " := by
   decide +kernel
 
+/-! ### R15: a pump/history disagreement cancels the temp -/
+
+/-- **R15**, the first case (determine-basal.js lines 384-387). If the stages before the
+    pump-history check succeed, microboluses are allowed, a temp is running, its rate differs
+    from the last pump-history temp's, and that temp started more than 10 minutes ago, then
+    oref0 cancels the temp: rate 0, duration 0, no microbolus. -/
+theorem history_mismatch_cancels {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
+    {io : IobTick × Option (List IobTick)}
+    (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
+    (hi : stIob inp = .ok io) {ct : CurrentTemp} {lt : LastTemp}
+    (hct : inp.currenttemp = some ct) (hlt : io.1.lastTemp = some lt)
+    (hmb : inp.microBolusAllowed = true) (hne : optSne ct.rate lt.rate = true)
+    (hage : (rnd ((JsNum.fin inp.clock.now - lt.date.js) / 60000) >ʲ 10) = true)
+    (hdur : ct.duration.truthyN = true)
+    {M cb : Rat} (hM : getMaxSafeBasal p = .fin M) (hM0 : 0 ≤ M)
+    (hcb : p.current_basal = some (.fin cb)) (hcb0 : 0 < cb) :
+    (determineBasal inp).rate = some 0 ∧ (determineBasal inp).duration = some 0 ∧
+      (determineBasal inp).units = none := by
+  have hst : ∃ rT, rT.units = none ∧ stPumpHistory inp p io.1 = .error (setTempBasal 0 0 p rT (some ct)) := by
+    unfold stPumpHistory
+    simp only [hct, hlt, hmb, hne, hage, hdur, Bool.and_self, ite_true]
+    exact ⟨_, rfl, rfl⟩
+  obtain ⟨rT, hu, hst⟩ := hst
+  have hdb : determineBasal inp = setTempBasal 0 0 p rT (some ct) := by
+    unfold determineBasal dbPrelude
+    simp only [hp, hg, ht, hi, hst, bind, Except.bind]
+  obtain ⟨hu', hr⟩ := setTempBasal_zero_dur (D := 0) (rT := rT) (ct := some ct) hM hM0 hcb hcb0
+  rw [hdb]
+  rcases hr with ⟨h1, h2⟩ | ⟨-, -, -, -, -, -, -, -, h0, -⟩
+  · exact ⟨h1, h2, hu'.trans hu⟩
+  · exact absurd h0 (by decide)
+
+/-- **R15**, the second case (lines 388-391). If the first case does not apply, a temp is
+    running, and the last pump-history temp started more than 10 minutes ago and ended more than
+    5 minutes ago, then oref0 cancels the temp: rate 0, duration 0, no microbolus. -/
+theorem history_ended_cancels {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
+    {io : IobTick × Option (List IobTick)}
+    (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)
+    (hi : stIob inp = .ok io) {ct : CurrentTemp} {lt : LastTemp}
+    (hct : inp.currenttemp = some ct) (hlt : io.1.lastTemp = some lt)
+    (hfirst : (inp.microBolusAllowed && optSne ct.rate lt.rate &&
+      (rnd ((JsNum.fin inp.clock.now - lt.date.js) / 60000) >ʲ 10) && ct.duration.truthyN) = false)
+    (hrun : (ct.duration.js >ʲ 0) = true)
+    (hend : ((rnd ((JsNum.fin inp.clock.now - lt.date.js) / 60000) - lt.duration.js) >ʲ 5) = true)
+    (hage : (rnd ((JsNum.fin inp.clock.now - lt.date.js) / 60000) >ʲ 10) = true)
+    {M cb : Rat} (hM : getMaxSafeBasal p = .fin M) (hM0 : 0 ≤ M)
+    (hcb : p.current_basal = some (.fin cb)) (hcb0 : 0 < cb) :
+    (determineBasal inp).rate = some 0 ∧ (determineBasal inp).duration = some 0 ∧
+      (determineBasal inp).units = none := by
+  have hst : ∃ rT, rT.units = none ∧ stPumpHistory inp p io.1 = .error (setTempBasal 0 0 p rT (some ct)) := by
+    unfold stPumpHistory
+    simp only [hct, hlt]
+    simp only [hfirst, Bool.false_eq_true, ite_false]
+    simp only [hrun, hend, hage, Bool.and_self, ite_true]
+    exact ⟨_, rfl, rfl⟩
+  obtain ⟨rT, hu, hst⟩ := hst
+  have hdb : determineBasal inp = setTempBasal 0 0 p rT (some ct) := by
+    unfold determineBasal dbPrelude
+    simp only [hp, hg, ht, hi, hst, bind, Except.bind]
+  obtain ⟨hu', hr⟩ := setTempBasal_zero_dur (D := 0) (rT := rT) (ct := some ct) hM hM0 hcb hcb0
+  rw [hdb]
+  rcases hr with ⟨h1, h2⟩ | ⟨-, -, -, -, -, -, -, -, h0, -⟩
+  · exact ⟨h1, h2, hu'.trans hu⟩
+  · exact absurd h0 (by decide)
+
 end LeanAID.Proofs

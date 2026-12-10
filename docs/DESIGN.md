@@ -175,10 +175,11 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 | meal data with truthy `carbs` and no numeric `lastCarbTime` | carbs without a carb time | F-06 (NaN rate) |
 | the glucose status has no finite `date` | CGM entries without `date`, `display_time` or `dateString` (or unparsable ones) | F-11 (staleness check skipped; maximum rate on an old reading) |
 | meal data with truthy `mealCOB` and `carbs` missing or not positive | COB without carbs | F-23 (NaN `minGuardBG`; at low BG a zero temp with NaN duration) |
+| the profile has no numeric `dia` | a profile without `dia`, or with a non-numeric one | F-31 (IOB computed from that profile is 0; `determine-basal` does not read `dia` itself) |
 
 It does **not** reject: stale, noisy, flat or error-coded readings (oref0 handles these,
 and H5a proves the result does not increase insulin); IOB data, current temp or meal data
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
 possible in ways not listed above); a wrong clock. `--safe` is part of the unverified
-shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other four
+shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other five
 checks are not proved.

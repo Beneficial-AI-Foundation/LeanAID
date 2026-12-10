@@ -66,13 +66,16 @@ rate is not covered (F-06, and F-29 on valid input).
 increment (`round_basal`) shall not produce a value above the limit the rate was
 clamped to. *Sources:* SR2011 1.2.1 (rates in fixed increments); CFR880 (b)(7)(ii)
 (increment size); HA2010 1.1. *Status:* **does not hold (finding F-04)**; proved: the
-counterexample `rate_can_exceed_maxSafeBasal`, the overshoot bound `roundBasal_overshoot`
-(≤ half an increment, plus double rounding of relative size 2^-50) and monotonicity
-`roundBasal_monotone`. Original note: if oref0 violates it, record
+counterexample `rate_can_exceed_maxSafeBasal`, the overshoot bound `roundBasal_overshoot_step`
+(at most half of the pump step that applies at that rate, plus double rounding of relative
+size 2^-50: 1/80 U/h below 1 U/h on pumps whose model ends in 23 or 54, 1/40 U/h on others
+and up to 10 U/h, 1/20 U/h from 10 U/h), the coarser `roundBasal_overshoot` (0.025 U/h
+below 10 U/h, 0.05 U/h from 10 U/h) and monotonicity `roundBasal_monotone`. Original note: if oref0 violates it, record
 the counterexample (FINDINGS) and prove the strongest true bound.
 
-**R4 – Temp basal duration.** Every issued duration is 0 (cancel) or between 30 and 120
-minutes. *Sources:* SR2011 1.2.5 (duration of a temporary basal shall not exceed y
+**R4 – Temp basal duration.** For valid input, every finite issued duration is 0
+(cancel) or between 30 and 120 minutes; if the rate is finite as well, the duration is 0 or
+30, or the rate is 0. *Sources:* SR2011 1.2.5 (duration of a temporary basal shall not exceed y
 hours). *Status:* **proved for finite durations** (`issued_temp_ok`,
 `LeanAID/Time/Duration.lean`): for valid input every finite duration is 0 or in [30, 120],
 and a finite rate with a duration other than 0 or 30 is 0. Durations can be NaN for inputs
@@ -110,7 +113,9 @@ rounded to 0.1 minute, exceeds `SMBInterval`, written out as stated here (`r7Int
 `smbInterval_r7` proves that oref0 computes it). The unrounded gap is
 therefore more than `SMBInterval − 0.05` minutes: a gap of 2.95 minutes passes the check
 when `SMBInterval` is 2.97 (rounded age 3.0). That the gap is measured from the last bolus
-actually logged is proved separately for legal runs (`Time.p5_gap`).
+actually logged is proved separately for legal runs of the pump model in `LeanAID/Time`
+(`Time.p5_gap`), a hand-written model of the pump, clock and loop around the real
+controller step.
 
 ## B. Hypoglycaemia protection
 
@@ -166,9 +171,14 @@ hypothesis "BG not both below `threshold` and rising"); the
 duration and `threshold` notes of R8 apply.
 
 **R10 – Low eventual BG never raises insulin.** For valid input, if oref0's `eventualBG`
-is below `min_bg`, any issued rate is at most the (sensitivity-adjusted) basal.
-*Sources:* HA2010 1.1. *Status:* **proved** for finite rates, when the prelude succeeds
-(`low_eventual_rate_le_basal`).
+is below oref0's *adjusted* `min_bg`, any issued rate is at most the (sensitivity-adjusted)
+basal. The adjusted `min_bg` is the profile's, changed by a temp target, lowered by autosens
+when `resistance_lowers_target` is on, and raised for noisy CGM data. Between the adjusted and
+the profile `min_bg`, oref0 can issue more: with `min_bg` 110, `resistance_lowers_target` on
+and an autosens ratio of 1.2 (test profile, BG 100 rising 1 mg/dL per 5 minutes, IOB 0),
+`eventualBG` 106 is below 110 but not below the adjusted 102, and oref0 sets 1.35 U/h, above
+the adjusted basal of 1.08 U/h (checked under Node). *Sources:* HA2010 1.1. *Status:* **proved** for finite rates,
+when the prelude succeeds (`low_eventual_rate_le_basal`, stated on the adjusted `min_bg`).
 
 **R11 – IOB at or above max_iob.** For valid input whose CGM data, targets, IOB and pump
 history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
@@ -224,18 +234,37 @@ increase. *Sources:* CFR862 (b)(3)(iv). *Status:* **does not hold for oref0**: w
 `missing_max_basal_no_clamp`), and with carbs but no `lastCarbTime` a NaN rate (F-06).
 `aid-lean --safe` rejects such input with an error; the shell is not verified.
 
-**R15 – Pump state disagreement.** If the currently running temp reported by the pump
-disagrees with the last temp in pump history (oref0's check at determine-basal.js
-lines 380–392), the controller cancels the temp (rate 0, duration 0).
+**R15 – Pump state disagreement.** oref0's check at determine-basal.js lines 384–391:
+the controller cancels the temp (rate 0, duration 0, no microbolus) if (a) microboluses are
+allowed, a temp is running, and its rate differs from that of the last pump-history temp,
+which started more than 10 minutes ago; or (b) a temp is running and the last pump-history
+temp started more than 10 minutes ago and ended more than 5 minutes ago.
 *Sources:* HA2010 4.6.3 (synchronisation error between components); CFR862
-(b)(3)(iii) (sharing of state information). *Status:* proved as a lemma about the stage
-(`stPumpHistory_error`: that early return is `setTempBasal(0, 0)`); no headline theorem.
+(b)(3)(iii) (sharing of state information). *Status:* **proved** when the earlier input checks
+pass and the profile has a finite maximum and a positive `current_basal`
+(`history_mismatch_cancels` for (a), `history_ended_cancels` for (b)); the lemma
+`stPumpHistory_error` shows that this check returns early only with a TypeError or such a
+cancel. At low glucose this conflicts with R8 (F-30).
 
 ## D. Insulin on board
 
-**R16 – DIA lower bounds.** IOB is computed with a duration of insulin action of at
-least 3 h, and at least 5 h for the exponential curves. *Sources:* SR2011 1.3.11;
-HA2010 3.1.3. *Status:* **proved** (`curveSetup_dia`).
+**What the dose limits depend on.** The limits of R5, R6, R9, R10 and R11 are stated
+against values that oref0 computes itself: insulin on board (IOB, from `lib/iob`) and the
+glucose predictions (`eventualBG`, `minGuardBG`, `minPredBG`). No theorem says these values
+are right. R16 only bounds the duration of insulin action, R18 (to prove) would specify IOB,
+and nothing specifies the predictions. A wrong IOB or prediction moves the limits with it
+while every theorem stays true: a review found that setting the exponential IOB curve's
+contribution to 0, or raising `eventualBG` or `minGuardBG` by 100 mg/dL, leaves every safety
+proof building; only the conformance checks against oref0 catch it. That evidence is
+tested agreement (51 IOB test cases, 100,000 random pump histories, 200,000 random dose
+decisions), not proof. F-31 is an instance in oref0 itself: without `dia`, IOB is 0.
+
+**R16 – DIA lower bounds.** If the profile's `dia` is a number, IOB is computed with a
+duration of insulin action of at least 3 h, and at least 5 h for the exponential curves.
+*Sources:* SR2011 1.3.11; HA2010 3.1.3. *Status:* **proved** (`curveSetup_dia`). If `dia` is
+missing or not a number, the duration is NaN and oref0 computes IOB 0 for every dose
+(**finding F-31**, `iobTotal_no_dia`); neither the validity check nor `aid-lean --safe`
+covered this before F-31, and `--safe` now refuses such a profile.
 
 **R17 – IOB of a single dose.** For a single non-negative dose, IOB is between 0 and the
 dose, equals the dose at the time of delivery, and is 0 once DIA has elapsed.
@@ -244,13 +273,15 @@ dose at t = 0 and is 0 after DIA (`bilinear_at_zero`, `bilinear_after_dia`), but
 **not** always ≥ 0 (finding F-10, `bilinear_negative`). Original plan: (bilinear curve: M5/M6; exponential curve:
 M8 with the proved bound on the `exp` approximation).
 
-**R18 – IOB agrees with its specification.** Computed IOB equals the specification's
-sum of per-dose insulin remaining (non-negative for non-negative doses, non-increasing
-without new doses, additive over doses). *Sources:* HA2010 3.1.3. *Status:* to prove
+**R18 – IOB agrees with its specification.** Computed IOB equals the sum of the per-dose
+contributions of the curve in use; each contribution equals the dose at delivery and is 0
+once DIA has elapsed. Contributions are non-negative only for the exponential curves: the
+bilinear curve dips below 0 (F-10, `bilinear_negative`). *Sources:* HA2010 3.1.3. *Status:* to prove
 (stretch, M8).
 
-**R19 – Suspended time delivers nothing.** IOB does not count basal insulin for periods
-when the pump was suspended (when `suspend_zeros_iob` is set). *Sources:* SR2011 1.8.2.
+**R19 – Suspended time delivers nothing.** With `suspend_zeros_iob` set, a pump
+suspension counts as a zero temp: basal IOB for that period is computed as if 0 U/h were
+delivered, which makes it negative relative to the scheduled basal. *Sources:* SR2011 1.8.2.
 *Status:* to test (iob tests IOB-15 to IOB-20); to prove (stretch, M8).
 
 ## E. Behaviour over time (stretch, M9)
@@ -258,12 +289,16 @@ when the pump was suspended (when `suspend_zeros_iob` is set). *Sources:* SR2011
 **R20 – Bounded delivery.** Over any window of 5-minute cycles, the insulin commanded is
 bounded by the limits of R1 and R5. *Sources:* HA2010 1.1, 2.14. *Status:* **proved in
 part**, in the pump model of `LeanAID/Time` (`p6_delivered_sched`): basal plus microbolus
-insulin in a window is bounded by the schedule cap and the microbolus cap, if the temp
-running at the start is within the cap. The model leaves out hand-set temps, profile
+insulin in a window is bounded by the schedule cap times the window length plus the
+microbolus cap times the number of microboluses in the window; that number is bounded in turn
+through the SMB interval (`p6_bolus`). This holds if the temp running at the start is within
+the cap, and relies on the model's pump rejecting NaN or out-of-range commands. The model leaves out hand-set temps, profile
 changes during a run, and an autotuned profile that differs from the pump's schedule
 (`LeanAID/Time/System.lean`).
 
-**R21 – No stacking.** Repeated cycles never stack microboluses past `max_iob`.
+**R21 – No stacking.** Repeated cycles never issue a microbolus that takes net IOB
+(including the negative IOB of low temps) above `max_iob`. The IOB of microboluses alone can
+exceed `max_iob` (F-21, `i2_fails`).
 *Sources:* SR2011 1.3.16; HA2010 3.1.3. *Status:* to prove (stretch).
 
 ## F. Engineering requirements
@@ -298,8 +333,8 @@ virtual-patient decisions. None of these inputs has a `null` or wrongly typed va
 
 Counted by `scripts/report.js` (`docs/numbers.json`, `rules`); each status is the one given
 with the rule above.
-- **Proved**, with the conditions stated: R1, R2, R4, R6, R7, R8, R9, R10, R11, R13, R16
-- **Proved in part**: R5, R12, R15, R17, R20
+- **Proved**, with the conditions stated: R1, R2, R4, R6, R7, R8, R9, R10, R11, R13, R15, R16
+- **Proved in part**: R5, R12, R17, R20
 - **Does not hold** for oref0 (findings): R3, R14
 - **To prove or to test**: R18, R19, R21
 - **By construction or by testing**: R22, R23

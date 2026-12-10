@@ -8,9 +8,11 @@
   project rules allow in this directory only: these theorems trust the Lean
   compiler (axiom `Lean.ofReduceBool`), unlike the proofs in `LeanAID/Proofs`.
 
-  Agreement is exact (same JSON output, same numbers) except for the two IOB
-  calls listed in `iob_ties`, where oref0's double arithmetic and our exact
-  arithmetic round an exact tie in opposite directions.
+  Agreement is exact (same JSON output, same numbers) on all 148 calls, including
+  all 51 IOB calls (`iob_exact`). Before the binary64 model, with exact rational
+  arithmetic, two IOB calls differed at a rounding tie (F-09); `iob_ties` keeps that
+  weaker comparison. These checks run the Lean functions on the captured inputs; they
+  do not exercise the JSON reader of `aid-lean` (docs/DESIGN.md, D4).
 -/
 import LeanAID.Conformance.Data.DetermineBasalData
 import LeanAID.Conformance.Data.IobData

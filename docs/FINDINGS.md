@@ -687,3 +687,25 @@ with `activity`, so (b) needs IOB data from elsewhere. In the R11 card and requi
 same error path leaves a running temp at the IOB limit. `aid-lean --safe` accepts both inputs.
 `LeanAID/Fixed` keeps oref0's behaviour here.
 
+## Found by a spec review (2026-12-10)
+
+### F-31 — Without `dia` in the profile, insulin on board is 0 (R16, R11, R6)
+Found by an independent spec review (2026-12-10). oref0's `lib/iob/total.js` takes the
+duration of insulin action from `profile.dia` (line 9). If it is missing or not a number, the
+duration is NaN: the `dia < 3` and `dia < 5` corrections (lines 24-26, 60-62) do not apply,
+and the window check `treatment.date > now - dia * 3600000` is false for every dose. Every
+dose is skipped and IOB is 0, whatever insulin was given. Test profile, one 5 U bolus 60
+minutes before the clock:
+```
+node scripts/findings/f31.js
+→ F-31: PRESENT — 5 U bolus 1 h ago: IOB 4.453 with dia 5, 0 without dia
+```
+Proved in Lean for every list of treatments (`iobTotal_no_dia`, `LeanAID/Proofs/NoDia.lean`).
+Every limit measured against IOB then believes no insulin is active: the IOB limit (R11),
+the microbolus limit `iob + u ≤ max_iob` (R6), and oref0's predictions.
+
+How likely it is: oref0's own profile builder (`lib/profile/index.js` lines 118-123) refuses
+pump settings without an `insulin_action_curve` above 1, so this needs a profile made some
+other way. Our validity check (V0-V10) did not cover `dia`; `aid-lean --safe` now refuses a
+profile without a numeric `dia` (`determine-basal` itself does not read `dia`, but IOB is
+computed from the same profile). `LeanAID/Fixed` keeps oref0's behaviour here.
