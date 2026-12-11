@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 960 434" width="960" height="434" role="img" aria-label="What we did: an AI agent rewrote oref0 from JavaScript into lean-oref0, compiled to a binary via C, and proved theorems. Safety rules from FDA research on insulin pumps: 12 proved with stated conditions, 4 in part, 3 do not hold, 2 still to prove. oref0's tests generalized: of 116 tests, 59 state a general rule; 40 proved as a general rule, 12 as the action oref0 takes, 7 still to prove.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 960 434" width="960" height="434" role="img" aria-label="What we did: an AI agent rewrote oref0 from JavaScript into lean-oref0, compiled to a binary via C, and proved theorems. Safety rules from FDA research on insulin pumps: 10 proved with stated conditions, 6 in part, 3 do not hold, 2 still to prove. oref0's tests generalized: of 116 tests, 59 state a general rule; 40 proved as a general rule, 12 as the action oref0 takes, 7 still to prove.">
   <defs>
     <marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#7d8794"/>
@@ -50,9 +50,9 @@
   <rect class="main" x="0" y="186" width="460" height="232" rx="12"/>
   <text class="tg" x="230" y="222" text-anchor="middle">Safety rules</text>
   <text class="s" x="230" y="250" text-anchor="middle">from FDA research on insulin pumps</text>
-  <text class="n" x="70" y="290" text-anchor="end">12</text>
+  <text class="n" x="70" y="290" text-anchor="end">10</text>
   <text class="i" x="86" y="288" text-anchor="start">proved, with stated conditions</text>
-  <text class="n" x="70" y="324" text-anchor="end">4</text>
+  <text class="n" x="70" y="324" text-anchor="end">6</text>
   <text class="i" x="86" y="322" text-anchor="start">proved in part</text>
   <text class="no" x="70" y="358" text-anchor="end">3</text>
   <text class="i" x="86" y="356" text-anchor="start">do not hold: findings</text>

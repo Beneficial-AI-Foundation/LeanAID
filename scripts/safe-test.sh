@@ -1,0 +1,52 @@
+#!/bin/bash
+# Regression tests for `aid-lean determine-basal --safe` (docs/DESIGN.md, "What `--safe`
+# rejects"). Starts from oref0's example input files and changes one thing per case.
+# Expected: exit 0 for the unchanged example, exit 2 (refused) for each listed problem.
+# RESEARCH ARTIFACT. NOT FOR DOSING INSULIN.
+set -u
+cd "$(dirname "$0")/.."
+B=.lake/build/bin/aid-lean
+EX=vendor/oref0/examples
+dir=$(mktemp -d "${TMPDIR:-/tmp}/leanaid-safe.XXXXXX") || { echo "safe-test: mktemp failed"; exit 1; }
+trap 'rm -rf "$dir"' EXIT
+cp "$EX"/{iob,temp_basal,glucose,profile,meal,autosens}.json "$dir"/
+
+python3 - "$dir" <<'EOF'
+import json, sys, os
+d = sys.argv[1]
+def load(n): return json.load(open(os.path.join(d, n)))
+def save(n, v): json.dump(v, open(os.path.join(d, n), 'w'))
+g = load('glucose.json'); p = load('profile.json'); m = load('meal.json')
+def shifted(newest):
+    k = newest - g[0]['date']
+    return [{**{x: y for x, y in e.items() if x not in ('dateString', 'display_time')}, 'date': e['date'] + k} for e in g]
+save('g_undated.json', [{x: y for x, y in e.items() if x not in ('date', 'dateString', 'display_time')} if i == 0 else e for i, e in enumerate(g)])
+save('g_edge.json', shifted(8640000000000000))      # newest date at the end of JavaScript's range: valid
+save('g_over.json', shifted(8640000000000001))      # 1 ms beyond: invalid in JavaScript
+save('p_nomax.json', {x: y for x, y in p.items() if x != 'max_basal'})
+save('p_nodia.json', {x: y for x, y in p.items() if x != 'dia'})
+save('p_null.json', {**p, 'maxSMBBasalMinutes': None})
+save('m_nocarbtime.json', {**{x: y for x, y in m.items() if x != 'lastCarbTime'}, 'carbs': 20})
+open(os.path.join(d, 'm_broken.json'), 'w').write('{oops')
+EOF
+
+fail=0
+run() { # $1 = expected exit code, $2 = description, rest = files and options
+  local want="$1" desc="$2"; shift 2
+  (cd "$dir" && "$OLDPWD/$B" determine-basal "$@" --safe --currentTime 2026-01-01T00:00:00Z >/dev/null 2>&1)
+  local got=$?
+  if [ "$got" -ne "$want" ]; then echo "safe-test: FAIL $desc: exit $got, expected $want"; fail=1; fi
+}
+base=(iob.json temp_basal.json)
+run 0 "oref0 example"                       "${base[@]}" glucose.json profile.json --meal meal.json --auto-sens autosens.json
+run 0 "newest date = 8.64e15 (in range)"    "${base[@]}" g_edge.json profile.json
+run 2 "newest reading undated (F-11)"       "${base[@]}" g_undated.json profile.json
+run 2 "newest date beyond 8.64e15 (F-11)"   "${base[@]}" g_over.json profile.json
+run 2 "no max_basal (F-12, V0-V10)"         "${base[@]}" glucose.json p_nomax.json
+run 2 "no dia (F-31)"                       "${base[@]}" glucose.json p_nodia.json
+run 2 "null value (D4)"                     "${base[@]}" glucose.json p_null.json
+run 2 "carbs without lastCarbTime (F-06)"   "${base[@]}" glucose.json profile.json --meal m_nocarbtime.json
+run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
+run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
+[ $fail -eq 0 ] && echo "safe-test: 10/10 cases as expected"
+exit $fail

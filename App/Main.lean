@@ -163,7 +163,9 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
       (if validInputB inp then [] else ["profile or autosens outside the valid domain (V0-V10)"]) ++
       (if !meal.carbs.truthyN || (match meal.lastCarbTime with | some (.fin _) => true | _ => false) then []
        else ["meal data has carbs but no numeric lastCarbTime (F-06)"]) ++
-      (match gs.date with | some (.fin _) => [] | _ => ["glucose reading has no date (F-11)"]) ++
+      -- the same date interpretation as the controller (DetermineBasal: timeClip gs.date.js):
+      -- a date beyond JavaScript's range (±8.64e15 ms) is invalid there too
+      (match DateFmt.timeClip gs.date.js with | .fin _ => [] | .nan => ["glucose reading has no valid date (F-11)"]) ++
       -- determine-basal does not read `dia`, but insulin on board is computed from the same
       -- profile; without a numeric `dia` oref0's IOB is 0 whatever was given (F-31).
       (match (profileOf prj).dia with | some (.fin _) => [] | _ => ["profile has no numeric dia, so insulin on board computed from it is 0 (F-31)"]) ++

@@ -13,8 +13,10 @@ For each fix Lean proves:
 
 1. **a trigger**: a decidable predicate outside which the fix changes nothing, stated on the
    input or, where that is not possible, with oref0's (`Core`) functions;
-2. **nothing else changed**: without the trigger, the corrected result is oref0's, for every
-   input, with no other hypothesis;
+2. **nothing else changed**: without the trigger, the corrected result is that of the unchanged
+   Lean translation (`LeanAID/Core`), for every input, with no other hypothesis. That the
+   translation agrees with oref0 is tested, not proved, and so is the agreement of the
+   corrected version with oref0 patched the same way (`scripts/fixes/`);
 3. **the fix works**: with the trigger, the corrected result is safe.
 
 A trigger can also hold where nothing changes: with no profile and an undated reading the

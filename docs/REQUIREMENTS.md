@@ -107,7 +107,7 @@ doubles, F-16).
 **R7 – Microbolus spacing.** A microbolus is issued only if the last bolus was more than
 `SMBInterval` minutes ago (default 3, clamped to 1–10). *Sources:* SR2011 1.3.5 (adapted: it forbids
 starting a bolus while another is in progress; oref0's analogue is a minimum spacing
-between microboluses). *Status:* **proved for the rounded age** (`microbolus_limits_formula`): a
+between microboluses). *Status:* **proved in part: for the age rounded to 0.1 minute**, not for the gap as stated (`microbolus_limits_formula`): a
 microbolus is issued only if `iob_data.lastBolusTime` is a number and the time since it,
 rounded to 0.1 minute, exceeds `SMBInterval`, written out as stated here (`r7Interval`;
 `smbInterval_r7` proves that oref0 computes it). The unrounded gap is
@@ -168,9 +168,11 @@ succeeds.
 zero temp in place) and issues no microbolus, whether or not BG itself is below
 `threshold`, except when BG is below `threshold` and rising (`minDelta > 0`): oref0 then
 skips the suspend if also IOB < −current_basal/3 and `minDelta > expectedDelta` (lines
-908-911). *Sources:* as R8. *Status:* **proved** with that exception (`low_glucose_suspend_dur`,
-hypothesis "BG not both below `threshold` and rising"); the
-duration and `threshold` notes of R8 apply.
+908-911). *Sources:* as R8. *Status:* **proved in part, with a wider exception** than that
+(`low_glucose_suspend_dur`, hypothesis "BG not both below `threshold` and rising"): the
+theorem leaves out every case where BG is below `threshold` and rising, not only the one in
+which oref0 skips the suspend; for those cases R9 is not proved. The duration and
+`threshold` notes of R8 apply.
 
 **R10 – Low eventual BG never raises insulin.** For valid input, if oref0's `eventualBG`
 is below oref0's *adjusted* `min_bg`, any issued rate is at most the (sensitivity-adjusted)
@@ -350,9 +352,15 @@ input: a meal dated two hours ahead gives different prediction curves (D1, F-17)
 
 Counted by `scripts/report.js` (`docs/numbers.json`, `rules`); each status is the one given
 with the rule above.
-- **Proved**, with the conditions stated: R1, R2, R4, R6, R7, R8, R9, R10, R11, R13, R15, R16
-- **Proved in part**: R5, R12, R17, R20
+- **Proved**, with the conditions stated: R1, R2, R4, R6, R8, R10, R11, R13, R15, R16
+- **Proved in part**: R5, R7, R9, R12, R17, R20
 - **Does not hold** for oref0 (findings): R3, R14, R19
 - **To prove or to test**: R18, R21
 - **By construction or by testing**: R22, R23
+
+"Proved" still means: for valid input, with the conditions stated with the rule, and about
+the decision the Lean translation returns, not about insulin delivered. R6 is proved up to
+double rounding (an excess below 10⁻¹³ of `max_iob`). R7 is proved for the age rounded to
+0.1 minute, so a gap up to 0.05 minutes shorter can pass; R9 leaves out every case where BG
+is below the threshold and rising.
 

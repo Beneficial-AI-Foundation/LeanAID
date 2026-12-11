@@ -2,7 +2,9 @@
 
 Source → requirement → theorem → test or simulation scenario.
 CFR862 (b)(2)(iii) asks for "a traceability analysis demonstrating that all hazards are
-adequately controlled"; this table is the algorithm-level part of such an analysis.
+adequately controlled"; this table is the algorithm-level part of such an analysis. The requirements are adapted from
+the cited sources (see REQUIREMENTS), and each row names what is proved, tested or open; the
+table is not a regulatory submission and does not show that the hazards are controlled.
 
 Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 `lake build`, no `sorry`, standard axioms only), **planned**, **tested**, **finding**
@@ -16,9 +18,9 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | SR2011 1.2.5 | R4 duration | `Time.issued_temp_ok` | DB-08, DB-14 | proved for valid input and finite durations (0 or 30–120 min; 0 or 30 unless the rate is 0, when the rate is finite); NaN durations occur on valid input (F-23) |
 | SR2011 1.3.1, 1.3.2 | R5 microbolus limits | `microbolus_limits_formula` (`smbMaxBolus_r5`), `microbolus_le_half_insulinReq` | none in oref0's suite (F-01) | partly proved, up to double rounding: u > 0, u ≤ maxBolus, u ≤ half of insulinReq; bolus increment not proved |
 | SR2011 1.3.16; HA2010 3.1.3 | R6 microbolus ≤ max_iob | `microbolus_limits_formula` | none in oref0's suite (F-01) | proved up to double rounding (iob + u ≤ max_iob) |
-| SR2011 1.3.5 | R7 microbolus spacing | `microbolus_limits_formula` (`smbInterval_r7`, `lastBolusAge_r7`) | none in oref0's suite (F-01) | proved for the age rounded to 0.1 min (lastBolusAge > SMBInterval); actual gap > SMBInterval − 0.05 min (`Time.p5_gap` for legal runs of the pump model in `LeanAID/Time`) |
+| SR2011 1.3.5 | R7 microbolus spacing | `microbolus_limits_formula` (`smbInterval_r7`, `lastBolusAge_r7`) | none in oref0's suite (F-01) | proved in part: for the age rounded to 0.1 min (lastBolusAge > SMBInterval); actual gap > SMBInterval − 0.05 min (`Time.p5_gap` for legal runs of the pump model in `LeanAID/Time`) |
 | HA2010 1.1; SR2011 1.3.14 | R8 low glucose suspend | `low_glucose_suspend_dur`; at an absolute level `low_glucose_suspend_54` (BG < 54 when `min_bg` ≥ 69, F-28, F-29) | DB-23–25 | proved, relative to oref0's threshold (from `min_bg`, not bounded by valid input); zero temp of 30–120 min or NaN duration (F-23); flat data excluded (F-18); only when the prelude succeeds: a pump/history mismatch cancels the zero temp and a missing IOB field leaves a running temp (F-30) |
-| HA2010 1.1 | R9 predicted low suspend | `low_glucose_suspend_dur` | none in oref0's suite (F-01) | proved, except when BG is below threshold and rising (oref0 may then skip the suspend); R8's notes apply |
+| HA2010 1.1 | R9 predicted low suspend | `low_glucose_suspend_dur` | none in oref0's suite (F-01) | proved in part: every case with BG below threshold and rising is left out (oref0 skips the suspend in only some of them); R8's notes apply |
 | HA2010 1.1 | R10 low eventualBG | `low_eventual_rate_le_basal` | DB-08, 13, 14, 26–28, 34, 64 | proved for finite rates, when the prelude succeeds, for eventualBG below oref0's *adjusted* `min_bg` (not the profile's; see R10) |
 | SR2011 1.3.16; HA2010 3.1.3 | R11 IOB ≥ max_iob | `iob_at_max_formula` (`adjustedBasal_r11`; `iob_at_max_input` with iob read from the input) | DB-22 | proved for finite rates set, when the prelude succeeds; a running temp kept up to about 25 % above the adjusted basal, and a cancel resuming the scheduled basal, are not covered; an early error leaves a running temp (F-30) |
 | HA2010 3.1.2; SR2011 1.3.12; CFR862 (b)(3)(iv), (b)(1)(vi) | R12 unreliable glucose | `cgm_unreliable_no_increase_dur` (independent hypotheses), `cgmError_no_increase_dur` | DB-44, DB-45 | proved for dated readings, stale from 12.05 min (oref0 rounds the age); **undated readings not covered, finding F-11** (`undated_glucose_max_rate`); a non-numeric noise counts as not noisy |

@@ -114,4 +114,8 @@ if [ -d scripts/fixes/out/oref0-fixed/lib ] && [ -x .lake/build/bin/aid-lean ]; 
 else
   echo "check.sh: scripts/fixes/out/oref0-fixed missing (bash scripts/fixes/apply.sh), --fixed cases skipped"
 fi
+# What --safe refuses (docs/DESIGN.md), one case per check, including the date-range boundary
+if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
+  bash scripts/safe-test.sh || { echo "check.sh: --safe regression cases fail"; exit 1; }
+fi
 echo "check.sh: OK"

@@ -19,7 +19,8 @@ This repository contains:
    ±Infinity, overflow beyond about 1.8·10³⁰⁸ and `-0` are not modelled
    ([docs/DESIGN.md](docs/DESIGN.md), D1-D3). The core uses no `Float`.
 2. **A native executable, `aid-lean`**, compiled from the same Lean code through Lean's C
-   backend. `aid-lean determine-basal` takes the same files and prints the same JSON as
+   backend. `aid-lean determine-basal` takes the same input files (oref0's
+   `--missing-auto-sens-ok` and `--missing-meal-ok` options are not supported) and prints the same JSON as
    `oref0-determine-basal`, so the two can be run side by side. Values of an unexpected JSON
    type, such as `null` or a number written as a string, are read as missing, unlike in
    JavaScript, so on those inputs the two can differ ([docs/DESIGN.md](docs/DESIGN.md), D4).
@@ -30,16 +31,25 @@ This repository contains:
    - 100,000 random dose decisions: 100,000 identical, output byte for byte;
    - 100,000 random pump histories through insulin on board, meal history and the basal
      schedule: 100,000 identical;
-   - **branch coverage**: every branch of the translated oref0 files is taken by at least one
-     of these comparisons, except 10 shown unreachable (with the lines that prove it) and one
-     used only by code that is not translated ([docs/COVERAGE.md](docs/COVERAGE.md));
+   - **branch coverage** of the translated oref0 JavaScript (not of the Lean code): of 877
+     branches, the random and targeted comparisons take 850 and oref0's own tests 16 more
+     (866 in all); 10 others are argued unreachable by hand (with the lines), and one is used
+     only by code that is not translated ([docs/COVERAGE.md](docs/COVERAGE.md));
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs**: 362 theorems, no `sorry`, standard axioms only. They include
-   safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
-   that is a number stays within the maximum rate, up to half a pump step from rounding, no insulin when glucose is below oref0's low threshold, no extra boluses and no
-   rate set above the sensitivity-adjusted normal rate at the insulin-on-board limit, bad sensor data never adds insulin),
+4. **Machine-checked proofs** about the decisions of the Lean translation: 362 theorems and
+   lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom` and
+   `native_decide` in every proof file and prints the axioms of the 114 headline theorems
+   (only Lean's three standard ones). For input that passes our validity checks they include
+   rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
+   number stays within the maximum rate, up to half a pump step from rounding; when glucose is
+   below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero
+   temporary rate or keeps one running, and gives no microbolus; at the insulin-on-board limit,
+   as oref0 computes it, no microbolus and no rate set above the sensitivity-adjusted normal
+   rate; for error-coded, noisy, flat or out-of-date sensor data, no microbolus and no rate set
+   above the scheduled one), each with the exceptions listed in
+   [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md),
    each with the conditions and exceptions listed in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and 52 of oref0's
    unit tests generalized: 40 to a general rule, 12 to the action oref0 takes.
 5. **Ways to make oref0 even more robust**, each reproduced by running the original
@@ -64,7 +74,7 @@ Project page: <https://beneficial-ai-foundation.github.io/LeanAID/>
 | `LeanAID/Proofs/` | safety theorems and oref0's tests as general theorems |
 | `LeanAID/Conformance/` | oref0's test cases replayed in Lean |
 | `LeanAID/Time/` | a model of the loop over many cycles, and theorems about runs |
-| `LeanAID/Fixed/` | the corrected version: fixes for F-04, F-11, F-12, F-23, F-24, with proofs that nothing else changed ([docs/FIXED.md](docs/FIXED.md)) |
+| `LeanAID/Fixed/` | the corrected version: fixes for F-04, F-11, F-12, F-23, F-24, with proofs that nothing else changed compared with the unchanged translation ([docs/FIXED.md](docs/FIXED.md)) |
 | `App/` | the `aid-lean` executable |
 | `scripts/difftest/` | differential tests against oref0 |
 | `scripts/coverage/` | branch coverage of oref0 |
@@ -123,7 +133,9 @@ wrongly typed values (D4).
 of F-04 (a rate rounded above `maxSafeBasal`), F-11 (undated glucose), F-12 (missing
 `max_basal`), F-23 (low-glucose suspend with a NaN duration) and F-24 (`splitTimespan` drops
 insulin), each calling `LeanAID/Core` for everything it does not fix. For each fix Lean
-proves when it changes anything (a trigger), that nothing else changes, and that it works;
+proves when it changes anything (a trigger), that nothing else changes compared with the
+unchanged Lean translation (which is tested, not proved, to agree with oref0; agreement with
+oref0 patched the same way is also tested), and that it works;
 for the combined version it proves the safety rules without the rounding and undated-reading
 exceptions (for example, every rate it sets at most `maxSafeBasal`, with no rounding
 allowance); other exceptions remain and are listed in docs/FIXED.md. The same fixes
