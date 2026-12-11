@@ -52,7 +52,7 @@ These are about one call of `determine_basal`. The run theorems use them.
 - `low_glucose_no_smb`: a cycle with `LowCycle` adds no bolus to the pump log. It applies
   `lgs_detail`, the lemma behind `low_glucose_suspend_dur`, at one cycle.
 - `p5_strict`: two accepted microboluses never have the same time.
-- `p1_dated`: let every reading have a positive finite recorded date (`DatedReadings r`).
+- `p1_dated`: let every reading have a positive finite recorded date, at most 8.64·10¹⁵ ms (JavaScript's date range) (`DatedReadings r`).
   Then every cycle that increases insulin, at time t, uses a status with a finite date
   d ≥ 0, and −5.05 min ≤ t − ⌊d⌋ < 12.05 min.
 - `p1_true_age`: let every recorded date be a double of the model (`DoubleDates r`) and lie
@@ -62,7 +62,7 @@ These are about one call of `determine_basal`. The run theorems use them.
 - `lgs_patched_valid` (`LeanAID/Fixed/LowGlucose.lean`): one call of oref0 with the F-23 fix. The pump accepts its
   low-glucose command.
 - `iobTotal_insert_bolus_num`: let the insulin curve be bilinear with finite DIA, and let a
-  bolus of u units dated t (`rd u ≠ 0`, |t − 1| ≤ 2⁵³) be inserted before every treatment
+  bolus of u units dated t (`rd u ≠ 0`, |t| ≤ 8.64·10¹⁵, JavaScript's date range) be inserted before every treatment
   dated after t. If the raw IOB sum x at t before the insertion is finite and |x|, |u| ≤ 2²⁰,
   then the reported IOB at t rises by u up to 1/1000 + 2⁻²⁸ U. This is a step toward R21.
 

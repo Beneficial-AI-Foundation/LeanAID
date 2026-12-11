@@ -84,6 +84,7 @@ propagate it, and `!==` distinguishes `undefined` from `NaN`; all of this is mod
 | D5 | `Math.exp` | ECMAScript leaves `Math.exp` implementation-approximated, and V8's is not correctly rounded. Ours computes `exp` to within 10⁻³⁵ (relative) of the true value (`Core/Exp.lean`, argued, not proved) and rounds that to the nearest double, so it is the correctly rounded result except within 10⁻³⁵ of a rounding midpoint. **Tolerance:** if V8's result is within 1 ulp of the true value (the documented accuracy of the fdlibm algorithm it uses; we did not verify V8's source), the two differ by at most 1 ulp of `exp(x)`. oref0 only uses `exp` in the exponential insulin curves and rounds IOB and activity to 3–4 decimals, so a 1-ulp difference shows only if it moves a value across a rounding tie. Observed: no difference in 148 test calls and 100,000 differential cases |
 | D6 | (removed) printing: was 16 significant digits; now ECMAScript's shortest round-trip form | — |
 | D7 | local time uses a fixed UTC offset | daylight-saving transitions inside one IOB window are not modelled |
+| D8 | (removed) dates beyond ±8.64·10¹⁵ ms: JavaScript's `new Date(x)` makes them invalid (`NaN`); `DateFmt.timeClip` now does the same (it used to keep them, found by a review on 2026-12-11) | — |
 
 ## Time
 

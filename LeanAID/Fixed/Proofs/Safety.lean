@@ -170,12 +170,13 @@ theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
               ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
             DateFmt.timeClip gs.date.js = .nan ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
     cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true := by
   unfold cgmErrorF11
-  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, h⟩ | h | h
+  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, hr1, hr2, h⟩ | h | h
   · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
       unfold cgmBad gluVals; simp only [hb, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.le_fin, JsNum.seq_fin, decide_eq_true_eq, Bool.or_eq_true]
       rcases h with h | h
@@ -187,7 +188,7 @@ theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
       right; exact h
     simp [this]
   · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
-      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int])
+      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int d ⟨hr1, hr2⟩])
       have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
       rwa [hz] at h
     rw [cgmStaleF11_of_stale this]; simp
@@ -351,6 +352,7 @@ theorem cgm_unreliable_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs 
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
               ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
             DateFmt.timeClip gs.date.js = .nan ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :

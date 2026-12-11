@@ -92,7 +92,8 @@ long zero temp, or do nothing), with oref0's reason "…BG data is too old…".
 
 **Trigger** (`TriggerF11`, on the input): the glucose status's date, after JavaScript's date
 clipping (`timeClip`), is not a number: no date, a date that is not a number, or a number
-outside the range of JavaScript dates (more than 8.64·10^15 ms from 1970). In `aid-lean`, whose glucose status comes from the newest CGM entry
+outside the range of JavaScript dates (more than 8.64·10^15 ms from 1970; `DateFmt.timeClip`
+models this since 2026-12-11, before which the Lean trigger missed such dates). In `aid-lean`, whose glucose status comes from the newest CGM entry
 (`getLastGlucose`), this is an entry without `date`, `display_time` or `dateString`.
 
 **Theorems** (`LeanAID/Fixed/Proofs/Undated.lean`)
@@ -253,7 +254,7 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | rule | faithful version (`LeanAID.Proofs`) | corrected version (`LeanAID.Fixed`) |
 |---|---|---|
 | R1, R2 rate ceiling | `rate_le_maxSafeBasal_formula`: valid input, `maxSafeBasal` written out from the profile, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed_formula` (and `rate_le_maxSafeBasal_fixed`, through `getMaxSafeBasal`): `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition; issued rates only: a running temp above `maxSafeBasal` can still be kept, as in oref0 (F-26, F-27) |
-| R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or in the future; not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
+| R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or more than 5.05 minutes in the future (exactly 5.05 passes oref0's check, in both versions); not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
 | R12 (implementation condition) | `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
 | R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command. Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |

@@ -111,8 +111,10 @@ between microboluses). *Status:* **proved for the rounded age** (`microbolus_lim
 microbolus is issued only if `iob_data.lastBolusTime` is a number and the time since it,
 rounded to 0.1 minute, exceeds `SMBInterval`, written out as stated here (`r7Interval`;
 `smbInterval_r7` proves that oref0 computes it). The unrounded gap is
-therefore more than `SMBInterval − 0.05` minutes: a gap of 2.95 minutes passes the check
-when `SMBInterval` is 2.97 (rounded age 3.0). That the gap is measured from the last bolus
+therefore more than `SMBInterval − 0.05` minutes, up to the double rounding of the age
+computation (`Time.gap_of_age` states the bound with its rounding terms; with a last-bolus
+time that has a fraction of a millisecond, a gap a few units of 10⁻¹⁶ minutes shorter can
+pass): a gap of 2.95 minutes passes the check when `SMBInterval` is 2.97 (rounded age 3.0). That the gap is measured from the last bolus
 actually logged is proved separately for legal runs of the pump model in `LeanAID/Time`
 (`Time.p5_gap`), a hand-written model of the pump, clock and loop around the real
 controller step.
@@ -187,7 +189,10 @@ sensitivity-adjusted basal `round_basal(current_basal × sensitivityRatio)`, whe
 `sensitivityRatio` comes from autosens or a temp target.
 *Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates set
 (`iob_at_max_formula`; `iob_at_max_input` states `iob ≥ max_iob` on the input's IOB data), with the adjusted basal written out from the profile, autosens and
-the target (`r11Basal`, `r11Ratio`; `adjustedBasal_r11` proves that oref0 computes it). The
+the target (`r11Basal`, `r11Ratio`; `adjustedBasal_r11` proves that oref0 computes it).
+The written-out formula needs `min_bg` and `max_bg` to be numbers. On input read from JSON
+they are (any other value is read as missing, and the prelude then stops with an error);
+`iob_at_max` bounds the rate by the controller's computed basal without that condition. The
 formula for `sensitivityRatio` is transcribed from oref0 (lines 249-281), since R11 does not
 fix it. Not covered: a running temp
 that oref0 keeps because it is within 20 % of that basal, which can be up to about 25 %
@@ -202,16 +207,19 @@ in place (F-30).
 
 **R12 – Error-coded or unreliable glucose.** If the glucose reading is an error code
 (BG ≤ 10 or BG = 38), noisy (`noise ≥ 3`), stale (age rounded to 0.1 minute above 12
-minutes, so at least 12.05 minutes old) or from the future (at least 5.05 minutes
-ahead), or flat in a way that indicates a failed sensor, then the controller does not
+minutes, so at least 12.05 minutes old) or from the future (age rounded to 0.1 minute
+below −5 minutes, so more than 5.05 minutes ahead; a reading exactly 5.05 minutes ahead has
+the rounded age −5.0, passes oref0's check, and can get oref0's maximum rate: 3.5 U/h on the
+test profile, checked on oref0), or flat in a way that indicates a failed sensor, then the controller does not
 increase insulin: it either replaces a running temp above the scheduled basal by the
 scheduled basal rounded to the pump's step (`round_basal(current_basal)`, which can be
 slightly above it, F-19) for 30 minutes, replaces a running zero temp of more than 30 minutes by a
 30-minute zero temp, or issues nothing; it never issues a microbolus. *Sources:* HA2010 3.1.2 ("calculator uses obsolete BG readings"); SR2011
 1.3.12 (age of the BG reading); CFR862 (b)(3)(iv) (safe operation when data is
 outside the specified bounds), (b)(1)(vi) (safe therapy when communication is lost).
-*Status:* proved for readings that carry a date, with the durations
-(`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
+*Status:* proved for readings that carry a date within JavaScript's date range (±8.64·10¹⁵ ms;
+a later date is an invalid date in JavaScript, so such a reading counts as undated), with the
+durations (`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
 without a date, which oref0 does not treat as stale (finding F-11); a `noise` that is not
 a number, which counts as not noisy; and a running temp whose rate is missing, which
 oref0 leaves running.
@@ -282,13 +290,18 @@ bilinear curve dips below 0 (F-10, `bilinear_negative`). *Sources:* HA2010 3.1.3
 **R19 – Suspended time delivers nothing.** With `suspend_zeros_iob` set, a pump
 suspension counts as a zero temp: basal IOB for that period is computed as if 0 U/h were
 delivered, which makes it negative relative to the scheduled basal. *Sources:* SR2011 1.8.2.
-*Status:* to test (iob tests IOB-15 to IOB-20); to prove (stretch, M8).
+*Status:* does not hold for oref0 (F-32): a suspension that is still going on does not cut
+the part of a temp that starts after a basal schedule change, and that part is counted as
+delivered. The iob tests IOB-15 to IOB-20 agree with oref0 and have no schedule change
+during a suspension.
 
 ## E. Behaviour over time (stretch, M9)
 
 **R20 – Bounded delivery.** Over any window of 5-minute cycles, the insulin commanded is
 bounded by the limits of R1 and R5. *Sources:* HA2010 1.1, 2.14. *Status:* **proved in
-part**, in the pump model of `LeanAID/Time` (`p6_delivered_sched`): basal plus microbolus
+part**, for insulin delivered in the pump model of `LeanAID/Time` (`p6_delivered_sched`),
+not for every command issued (in the model a lost command delivers nothing and a rejected
+one leaves the previous temp running): basal plus microbolus
 insulin in a window is bounded by the schedule cap times the window length plus the
 microbolus cap times the number of microboluses in the window; that number is bounded in turn
 through the SMB interval (`p6_bolus`). This holds if the temp running at the start is within
@@ -313,8 +326,12 @@ produces the same decision as oref0. *Sources:* CFR862 (b)(2)(iii) (controls
 validated in the final design). *Status:* tested, not proved: 148/148 oref0 test calls
 (conformance), 100,000 random inputs with identical output (seed 7; about 9 % of them
 violate V5, because the generator's repair of V5 does not cover every case), and 220,608
-virtual-patient decisions. None of these inputs has a `null` or wrongly typed value, where
-`aid-lean` and oref0 can differ (DESIGN D4; `--safe` refuses such input).
+virtual-patient decisions. The random and virtual-patient inputs have no `null` or wrongly
+typed value, where `aid-lean` and oref0 can differ (DESIGN D4; `--safe` refuses such input).
+One of oref0's own tests (DB-66) passes `current_basal_safety_multiplier: null`; the test
+data reads it as missing, and oref0 treats `null` there as missing too (`basal-set-temp.js`
+line 13), so the decision is the same. Agreement on these inputs does not cover every
+input: a meal dated two hours ahead gives different prediction curves (D1, F-17).
 
 ## G. Out of scope
 
@@ -335,7 +352,7 @@ Counted by `scripts/report.js` (`docs/numbers.json`, `rules`); each status is th
 with the rule above.
 - **Proved**, with the conditions stated: R1, R2, R4, R6, R7, R8, R9, R10, R11, R13, R15, R16
 - **Proved in part**: R5, R12, R17, R20
-- **Does not hold** for oref0 (findings): R3, R14
-- **To prove or to test**: R18, R19, R21
+- **Does not hold** for oref0 (findings): R3, R14, R19
+- **To prove or to test**: R18, R21
 - **By construction or by testing**: R22, R23
 

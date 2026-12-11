@@ -709,3 +709,48 @@ pump settings without an `insulin_action_curve` above 1, so this needs a profile
 other way. Our validity check (V0-V10) did not cover `dia`; `aid-lean --safe` now refuses a
 profile without a numeric `dia` (`determine-basal` itself does not read `dia`, but IOB is
 computed from the same profile). `LeanAID/Fixed` keeps oref0's behaviour here.
+
+## Found by a reverse-Lamport review (2026-12-11)
+
+### F-32 — A suspension that is still going on does not cut a temp split at a schedule change (R19)
+Found by an independent review of the repository's claims (2026-12-11, of commit c5dbec2),
+argued from the Lean code, then reproduced on oref0. With `suspend_zeros_iob` set,
+`lib/iob/history.js` splits each temp at basal schedule changes, then cuts the pieces that
+overlap a suspension (lines 120-150). A suspension that has not been resumed has no
+duration, so its end, `suspend.date + suspend.duration*60*1000`, is NaN. A piece that
+started before the suspend is still cut at the suspend (first branch, line 125). A piece
+that starts after the suspend is cut only if the suspend's end lies after it, and with a NaN
+end that test is false, so the piece is kept whole. The check meant for a pump that is
+currently suspended (lines 105-111) does not run for ISO-8601 timestamps (Q7).
+
+Schedule 0.8 U/h, 1 U/h from 06:00 (UTC), bilinear, DIA 3 h; a 3 U/h temp for 30 minutes at
+05:45, a suspend at 05:50 and no resume; clock 06:15. The temp is split at 06:00 and the
+06:00-06:15 piece is counted as delivered, though the pump delivered nothing:
+```
+node scripts/findings/f32.js
+→ F-32: PRESENT — schedule change at 06:00: IOB 0.29 (temp 30 min) vs -0.205 (temp ends at suspend); one schedule entry: -0.156 vs -0.156
+```
+`aid-lean iob-batch` gives the same 0.29 and -0.205, with and without `--fixed` (the F-24
+correction does not touch this). With a single schedule entry the temp is not split, the
+whole temp is cut at 05:50, and both histories give -0.156.
+
+Effect: oref0 counts about 0.5 U more insulin on board than was delivered. That errs
+towards giving less insulin, but it is an error in the IOB that the dose limits are measured
+against. R19 does not hold for oref0.
+
+### Model correction — dates beyond JavaScript's range (2026-12-11)
+The same review noted that `DateFmt.timeClip`, our model of `new Date(x).getTime()`, kept
+dates beyond ±8.64·10¹⁵ ms (about the year 275760), which JavaScript makes invalid (`NaN`).
+It now models that range. Consequences:
+- A glucose reading dated beyond the range is undated, as in oref0 (checked: oref0's library
+  and `aid-lean` both set 4 U/h on such a reading with a 2 U/h temp running), and the
+  corrected version's F-11 trigger now catches it.
+- Statements that had to change, recorded here as the rules require: the date disjunct of
+  `cgm_unreliable_no_increase_dur` and `cgm_unreliable_no_increase_fixed_dur` (and of
+  `cgmError_of_unreliable`, `cgmErrorF11_of_unreliable`) now also requires the date to lie in
+  the range; `timeClip_int` and `timeClip_nonneg` require it; in `LeanAID/Time`,
+  `DatedReadings` and `DoubleDates` require reading dates ≤ 8.64·10¹⁵, and `minsAgo_self`,
+  `iobStep_bolus`, `iobRaw_append`, `iobRaw_insert` and `iobTotal_insert_bolus_num` take
+  `|t| ≤ 8.64·10¹⁵` instead of `|t − 1| ≤ 2⁵³` (slightly stronger). Without these hypotheses
+  the statements would be false for the corrected model, as for oref0: a reading dated
+  beyond the range is not stale.

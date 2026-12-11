@@ -7,11 +7,14 @@ import LeanAID.Core.JsNum
 
 namespace LeanAID.DateFmt
 
-/-- `new Date(x).getTime()` for a number `x`: JavaScript's TimeClip truncates to an
-    integer towards zero; `NaN` stays `NaN`. (Values beyond ±8.64e15 ms, which
-    JavaScript also maps to `NaN`, are not modelled.) -/
+/-- The largest time JavaScript's `Date` can hold, in ms from the epoch (ECMAScript TimeClip). -/
+def maxTime : Rat := 8640000000000000
+
+/-- `new Date(x).getTime()` for a number `x`, ECMAScript's TimeClip: a value beyond
+    ±8.64e15 ms is `NaN`; otherwise it is truncated to an integer towards zero.
+    `NaN` stays `NaN`. -/
 def timeClip : JsNum → JsNum
-  | .fin q => .fin (if q < 0 then -((-q).floor) else q.floor)
+  | .fin q => if q < -maxTime ∨ maxTime < q then .nan else .fin (if q < 0 then -((-q).floor) else q.floor)
   | .nan => .nan
 
 /-- Days since 1970-01-01 → (year, month 1-12, day 1-31). Howard Hinnant's

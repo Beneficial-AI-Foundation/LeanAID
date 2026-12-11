@@ -7,7 +7,7 @@ import LeanAID.Time.IobFacts
 an identity between double expressions. This file turns it into a numeric bound.
 
 Let `p` have the bilinear curve and finite DIA. Let `b` be a treatment of `u` units dated `t`,
-with `|t − 1| ≤ 2⁵³` and `rd u ≠ 0`, and let no treatment of `R` be dated `≤ t`; this is where
+with `|t| ≤ 8.64 · 10¹⁵ (JavaScript's date range)` and `rd u ≠ 0`, and let no treatment of `R` be dated `≤ t`; this is where
 `calcTempTreatments`, which sorts by date, puts `b`. If the raw IOB sum `x` of `L ++ R` at `t`
 is finite and `|x|, |u| ≤ 2²⁰`, then inserting `b` between `L` and `R` raises the reported IOB
 at `t` by `u` up to `1/1000 + 2⁻²⁸`. The term `1/1000` comes from
@@ -116,20 +116,20 @@ theorem iobRaw_skip (L R : List Treatment) (p : Profile) (t : Int)
   exact foldl_iobStep_skip _ _ _ _ _ R h _
 
 /-- Let `p` have the bilinear curve and finite DIA, let `b` be a treatment of `u` units
-    dated `t` with `|t − 1| ≤ 2⁵³` and `rd u ≠ 0`, and let no treatment of `R` be dated
+    dated `t` with `|t| ≤ 8.64 · 10¹⁵` (JavaScript's date range) and `rd u ≠ 0`, and let no treatment of `R` be dated
     `≤ t`. Then the raw IOB sum at `t` of `L ++ b :: R` is the double sum of that of
     `L ++ R` and `rd u`. -/
 theorem iobRaw_insert (L R : List Treatment) (p : Profile) (t : Int) (b : Treatment) (u d : Rat)
     (hc : (curveSetup p).1 = "bilinear") (hdia : (curveSetup p).2.1 = .fin d)
     (hi : b.insulin = some (.fin u)) (hdate : b.date = .fin t)
-    (ht : (t - 1).natAbs ≤ 2 ^ 53) (hu : rd u ≠ 0)
+    (ht : t.natAbs ≤ 8640000000000000) (hu : rd u ≠ 0)
     (hR : ∀ r ∈ R, (r.date ≤ʲ JsNum.fin t) = false) :
     (iobRaw (L ++ b :: R) p t).1 = (iobRaw (L ++ R) p t).1 + .fin (rd u) := by
   rw [show L ++ b :: R = (L ++ [b]) ++ R by simp, iobRaw_skip _ R p t hR, iobRaw_skip L R p t hR]
   exact iobRaw_append L p t b u d hc hdia hi hdate ht hu
 
 /-- **Frozen accounting at the sorted position, numeric.** Let `p` have the bilinear curve
-    and finite DIA, let `b` be a treatment of `u` units dated `t` with `|t − 1| ≤ 2⁵³` and
+    and finite DIA, let `b` be a treatment of `u` units dated `t` with `|t| ≤ 8.64 · 10¹⁵` (JavaScript's date range) and
     `rd u ≠ 0`, and let no treatment of `R` be dated `≤ t`, as when `sortByKey (·.date)` puts
     `b` before the later treatments `R`. If the raw IOB sum of `L ++ R` at `t` is a finite `x`
     and `|x|, |u| ≤ 2²⁰`, then the reported IOBs `a` of `L ++ R` and `c` of `L ++ b :: R` at
@@ -138,7 +138,7 @@ theorem iobTotal_insert_bolus_num (L R : List Treatment) (p : Profile) (t : Int)
     (u d x : Rat)
     (hc : (curveSetup p).1 = "bilinear") (hdia : (curveSetup p).2.1 = .fin d)
     (hi : b.insulin = some (.fin u)) (hdate : b.date = .fin t)
-    (ht : (t - 1).natAbs ≤ 2 ^ 53) (hu : rd u ≠ 0)
+    (ht : t.natAbs ≤ 8640000000000000) (hu : rd u ≠ 0)
     (hR : ∀ r ∈ R, (r.date ≤ʲ JsNum.fin t) = false)
     (hraw : (iobRaw (L ++ R) p t).1 = .fin x)
     (hx1 : -(2 ^ 20) ≤ x) (hx2 : x ≤ 2 ^ 20) (hu1 : -(2 ^ 20) ≤ u) (hu2 : u ≤ 2 ^ 20) :

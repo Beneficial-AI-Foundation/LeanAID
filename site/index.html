@@ -202,7 +202,7 @@ footer li { margin: 3px 0; }
   <div class="wrap">
     <h2>What we did</h2>
     <p class="sub">Three steps, all carried out by an AI agent and checked by a computer.</p>
-    <img class="diagram fig" src="img/did.svg" width="1200" height="630" alt="An AI agent rewrote oref0 from JavaScript into Lean, compiled the Lean version, lean-oref0, into a binary via C. On lean-oref0 it proved two kinds of theorems. Safety rules from FDA research on insulin pumps: 12 proved for every valid input, with stated conditions, 4 in part, 2 do not hold (findings), 3 still to prove. oref0’s tests, generalized: of 116 tests, 59 state a general rule; 40 are proved as a general rule, 12 as the action oref0 takes, and 7 are still to prove.">
+    <img class="diagram fig" src="img/did.svg" width="1200" height="630" alt="An AI agent rewrote oref0 from JavaScript into Lean, compiled the Lean version, lean-oref0, into a binary via C. On lean-oref0 it proved two kinds of theorems. Safety rules from FDA research on insulin pumps: 12 proved for every valid input, with stated conditions, 4 in part, 3 do not hold (findings), 2 still to prove. oref0’s tests, generalized: of 116 tests, 59 state a general rule; 40 are proved as a general rule, 12 as the action oref0 takes, and 7 are still to prove.">
     <div class="layer"><span class="num">1</span><div>
       <h3>Rewrote oref0 from JavaScript in Lean</h3>
       <p>Function by function, so every piece of the Lean code matches a piece of the original. We call the Lean version lean-oref0. It compiles via C to a binary, <code>aid-lean</code>, that takes the same inputs and gives the same kind of answer as the original.</p>
@@ -210,7 +210,7 @@ footer li { margin: 3px 0; }
     </div></div>
     <div class="layer"><span class="num">2</span><div>
       <h3>Proved safety rules and generalized tests for every possible input</h3>
-      <p>We wrote down 23 safety rules, such as "never give more than the maximum rate" and "give no insulin when glucose is low". Most are limits oref0 already tries to enforce, and each is backed by FDA safety research on insulin pumps. Then we proved that the Lean version follows 12 of the rules, and 4 more in part, for every input that passes our validity checks. Most of these proofs have conditions, which we state with each rule: some hold only for rates that are numbers, and the low-glucose rules hold only when oref0's own checks of its input pass (see What is proved). Two rules do not hold for oref0 (see the findings). Of the other 5, 3 are still to be proved, and 2 are covered by how the program is built and by testing.</p>
+      <p>We wrote down 23 safety rules, such as "never give more than the maximum rate" and "give no insulin when glucose is low". Most are limits oref0 already tries to enforce, and each is backed by FDA safety research on insulin pumps. Then we proved that the Lean version follows 12 of the rules, and 4 more in part, for every input that passes our validity checks. Most of these proofs have conditions, which we state with each rule: some hold only for rates that are numbers, and the low-glucose rules hold only when oref0's own checks of its input pass (see What is proved). Three rules do not hold for oref0 (see the findings). Of the other 4, 2 are still to be proved, and 2 are covered by how the program is built and by testing.</p>
       <p>The agent also generalized oref0's own tests. oref0 has 116 tests; 59 of them state a general rule, such as "no insulin when glucose is low", rather than one exact number. 52 of those are now proved as general theorems, and 7 are still to prove. For 40 of the 52, the theorem states a limit or a value, though for some only part of what the test checks. For the other 12, it states which of oref0's actions is taken, for example "set the scheduled rate", and the exact numbers are checked on the test's own input.</p>
     </div></div>
     <div class="layer"><span class="num">3</span><div>
@@ -252,7 +252,7 @@ footer li { margin: 3px 0; }
     </div>
     <p class="note">For the corrected version, the rules "every rate it sets stays within the maximum" and "bad sensor data never adds insulin" are proved without the rounding and undated-reading exceptions above. As in lean-oref0, a temporary rate that is already running can still be left in place above the maximum. The same fixes are written as patches to oref0's JavaScript, and give the same results as the Lean version. Some parts are not yet proved as intended; they are listed in <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FIXED.md">docs/FIXED.md</a>. Like the rest of LeanAID, the corrected version is research only and not for dosing insulin.</p>
     <details class="more">
-      <summary>Eleven smaller observations</summary>
+      <summary>Twelve smaller observations</summary>
       <ul class="limits">
         <li><b>No number at all.</b> With carbohydrates recorded but no time for the last meal, the program outputs an invalid rate (NaN) for 30 minutes.</li>
         <li><b>Negative insulin.</b> One insulin model counts a 10 U dose given 177 minutes ago as −0.002 U.</li>
@@ -264,6 +264,7 @@ footer li { margin: 3px 0; }
         <li><b>The low-glucose check depends on settings oref0 does not limit.</b> With a target (<code>min_bg</code>) of 30 mg/dL, oref0 sends 1.65 U/h at a glucose of 45. With noisy sensor data and no <code>noisyCGMTargetMultiplier</code> setting, its low threshold becomes an invalid number, and at 45 mg/dL it sends an invalid rate instead of zero.</li>
         <li><b>Early stops before the low-glucose check.</b> oref0 checks its input before it checks for low glucose, and any error there leaves a running rate in place. Two examples at 45 mg/dL and falling: if the pump reports a zero rate that the pump history says has ended, oref0 cancels the zero rate, so the scheduled rate runs until the next decision, usually 5 minutes later. If the insulin data has no <code>activity</code> field, oref0 stops with an error and leaves any running rate in place, for example 3 U/h.</li>
         <li><b>No insulin on board without a <code>dia</code> setting.</b> If the profile has no duration of insulin action, oref0 counts every dose as used up: a 5 U bolus given an hour earlier counts as 0 U instead of about 4.5 U, so every limit based on insulin on board is too generous. oref0's own profile tools refuse such settings, and <code>aid-lean --safe</code> now refuses such a profile.</li>
+        <li><b>A suspension can miss part of a rate.</b> If the basal schedule changes while the pump is suspended, oref0 counts the part of a temporary rate after the change as delivered: in our example it counts about 0.5 U more insulin on board than was given, which errs toward giving less.</li>
         <li><b>Hidden state.</b> Handling a pump suspension changes shared data, so a recorded insulin rate can end up with a negative duration.</li>
       </ul>
     </details>
@@ -303,7 +304,7 @@ footer li { margin: 3px 0; }
           <tr><td>Any difference</td><td>0</td></tr>
         </tbody>
       </table></div>
-      <p>These cases test the dose decision. The insulin still active in the body is one of its inputs, so that calculation has its own test, below. The Lean version rounds every arithmetic operation exactly as JavaScript does, except the exponential function (see Details). An earlier version computed with exact fractions instead: on the same 100,000 cases it gave identical output in 83,089 and a different insulin rate in 82, usually slightly more insulin.</p>
+      <p>These cases test the dose decision. The insulin still active in the body is one of its inputs, so that calculation has its own test, below. The Lean version rounds every arithmetic operation exactly as JavaScript does, except the exponential function; division by zero gives NaN instead of infinity, which one valid input reaches (see Details). An earlier version computed with exact fractions instead: on the same 100,000 cases it gave identical output in 83,089 and a different insulin rate in 82, usually slightly more insulin.</p>
     </div>
     <div class="props" style="margin-top:12px">
       <div class="prop"><h3>100,000 random pump histories <span class="tag ok">100,000 of 100,000 identical</span></h3><p>Random boluses, temporary rates, suspensions, meals and basal schedules, run through oref0's insulin-on-board, meal-history and basal-schedule code and through lean-oref0. Every output is identical. This test found two mistakes in our own Lean version, which we fixed before proving anything about that code.</p></div>
@@ -361,7 +362,7 @@ footer li { margin: 3px 0; }
     <p class="sub">Numbers from <code>scripts/report.js</code>. Full write-up: <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/README.md">README</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/METHOD.md">METHOD</a> (how the agents worked), <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/FINDINGS.md">FINDINGS</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/REQUIREMENTS.md">REQUIREMENTS</a>, <a href="https://github.com/Beneficial-AI-Foundation/LeanAID/blob/main/docs/TRACEABILITY.md">TRACEABILITY</a>.</p>
     <div class="stats">
       <div class="stat"><b>52 / 59</b><span>generalizable oref0 unit tests (of 116 inventoried) proved as instances of general theorems: 40 state a limit or value, 12 which action is taken</span></div>
-      <div class="stat"><b>361</b><span>theorems, no <code>sorry</code>, standard axioms only</span></div>
+      <div class="stat"><b>362</b><span>theorems, no <code>sorry</code>, standard axioms only</span></div>
       <div class="stat"><b>148 / 148</b><span>oref0 test calls reproduced exactly</span></div>
       <div class="stat"><b>24 / 24</b><span>planted bugs caught by the build (mutation testing)</span></div>
     </div>
@@ -369,7 +370,7 @@ footer li { margin: 3px 0; }
       <li><b>Transcription.</b> oref0 0.7.1 (commit <code>88cf032</code>): determine-basal, setTempBasal, round_basal, IOB, basal lookup, glucose status and meal history. Values are exact rationals rounded after every operation to the nearest IEEE-754 double, as in JavaScript, with JavaScript's NaN semantics; no <code>Float</code> in the core.</li>
       <li><b>Conformance.</b> oref0's tests are captured under Node and replayed in Lean; these checks use <code>native_decide</code>, so they trust the compiler, while the safety theorems are kernel-checked. oref0's tests never reach predictions, COB, UAM or SMB; for those, agreement rests on differential testing: 100,000 random inputs (about 91% of them pass our validity checks) and 220,608 decisions with virtual patients, all identical.</li>
       <li><b>Requirements.</b> 23 requirements traced to the 2010 FDA-authored hazard analysis, the 2011 generic safety requirements and 21 CFR 862.1356 / 880.5730, then to theorems and tests.</li>
-      <li><b>Binary.</b> <code>aid-lean determine-basal</code> has the same command-line interface and JSON format as <code>oref0-determine-basal</code>; <code>--safe</code> rejects inputs with an undated glucose reading, a missing maximum basal setting or carbs with no meal time; <code>aid_step</code> is exported for C.</li>
+      <li><b>Binary.</b> <code>aid-lean determine-basal</code> has the same command-line interface and JSON format as <code>oref0-determine-basal</code>; <code>--safe</code> rejects inputs whose newest glucose reading has no date, a missing maximum basal setting or carbs with no meal time; <code>aid_step</code> is exported for C.</li>
     </ul>
     <h3 style="margin:28px 0 8px;font-size:1.05rem">Reproduce</h3>
     <pre style="background:var(--code-bg);padding:14px 16px;border-radius:10px;overflow-x:auto;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:0.82rem;line-height:1.5;margin:0"><code style="background:none;padding:0">git clone https://github.com/Beneficial-AI-Foundation/LeanAID.git

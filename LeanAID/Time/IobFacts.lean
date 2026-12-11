@@ -26,7 +26,7 @@ stages, so the kernel can unfold `generate` and facts about its output can be pr
   accepted bolus of nonzero units at time `tb` makes the `lastBolusTime` of the cycle's
   `iobOut` finite and at least `tb`.
 - (c) `iobRaw_append`: let `p` have the bilinear curve and finite DIA, and let a bolus of `u`
-  units be dated at the evaluation time `t`, with `rd u ≠ 0` and `|t − 1| ≤ 2⁵³`. Then
+  units be dated at the evaluation time `t`, with `rd u ≠ 0` and `|t| ≤ 8.64 · 10¹⁵ (JavaScript's date range)`. Then
   appending it changes the raw IOB sum at `t` from `x` to the double sum `x + rd(u)`.
   `iobTotal_iob`: the reported IOB is total.js's 3-decimal rounding of the raw sum.
   `Time/IobAccounting.lean` turns this into a numeric bound, with the bolus at its sorted
@@ -425,9 +425,9 @@ order, and double addition is not associative. -/
 section
 open Binary64 LeanAID.Proofs
 
-theorem minsAgo_self (t : Int) :
+theorem minsAgo_self (t : Int) (hr : t.natAbs ≤ 8640000000000000) :
     JsNum.mathRound ((JsNum.fin t - DateFmt.timeClip (.fin t)) / 1000 / 60) = 0 := by
-  rw [timeClip_int]
+  rw [timeClip_int t (range_of_natAbs t hr)]
   show JsNum.mathRound ((JsNum.fin (rd ((t : Rat) - t))) / 1000 / 60) = 0
   simp only [Rat.sub_self, rd_zero]
   decide +kernel
@@ -445,24 +445,24 @@ theorem dia_ago_lt {t : Int} {d : Rat} (hd : 3 ≤ d) (ht : (t - 1).natAbs ≤ 2
 
 theorem iobStep_bolus (p : Profile) (t : Int) (d : Rat) (peak : JsNum) (acc : IobAcc) (b : Treatment) (u : Rat)
     (hi : b.insulin = some (.fin u)) (hdate : b.date = .fin t)
-    (hd : 3 ≤ d) (ht : (t - 1).natAbs ≤ 2 ^ 53) (hu : rd u ≠ 0) :
+    (hd : 3 ≤ d) (ht : t.natAbs ≤ 8640000000000000) (hu : rd u ≠ 0) :
     (iobStep p t "bilinear" (.fin d) peak acc b).1 = acc.1 + .fin (rd u) := by
   obtain ⟨a1, a2, a3, a4, a5, a6⟩ := acc
   have hu0 : u ≠ 0 := by intro h; subst h; simp at hu
   have hle : (b.date ≤ʲ JsNum.fin t) = true := by rw [hdate]; simp
   have hgt : (b.date >ʲ JsNum.fin t - JsNum.fin d * 60 * 60 * 1000) = true := by
-    rw [hdate]; exact dia_ago_lt hd ht
+    rw [hdate]; exact dia_ago_lt hd (by omega)
   have htr : b.insulin.truthyN = true := by simp [hi, Option.truthyN, JsNum.truthy, hu0]
   have hcalc : iobCalc b t "bilinear" (.fin d) peak p = some (iobCalcBilinear (.fin u) 0 (.fin d)) := by
     unfold iobCalc
-    simp [hdate, minsAgo_self, hi, Option.truthyN, JsNum.truthy, hu0, Option.js, JsNum.ofOpt]
+    simp [hdate, minsAgo_self t ht, hi, Option.truthyN, JsNum.truthy, hu0, Option.js, JsNum.ofOpt]
   have hr : (JsNum.fin (rd u)).truthy = true := by simp [JsNum.truthy, hu]
   unfold iobStep
   simp only [hle, ite_true, hgt, hcalc, bilinear_at_zero u d (by grind), hr]
   split <;> (try split) <;> rfl
 
 /-- Let the curve of `p` be bilinear with DIA `d`, and let `b` be a treatment of `u` units
-    dated `t`, with `rd u ≠ 0` and `|t − 1| ≤ 2⁵³`. Then appending `b` to `T` changes the raw
+    dated `t`, with `rd u ≠ 0` and `|t| ≤ 8.64 · 10¹⁵ (JavaScript's date range)`. Then appending `b` to `T` changes the raw
     IOB sum at `t` by one double addition of `rd u`:
     ```text
     iobRaw(T ++ [b], p, t).iob = iobRaw(T, p, t).iob + rd(u)
@@ -471,7 +471,7 @@ theorem iobStep_bolus (p : Profile) (t : Int) (d : Rat) (peak : JsNum) (acc : Io
 theorem iobRaw_append (T : List Treatment) (p : Profile) (t : Int) (b : Treatment) (u d : Rat)
     (hc : (curveSetup p).1 = "bilinear") (hdia : (curveSetup p).2.1 = .fin d)
     (hi : b.insulin = some (.fin u)) (hdate : b.date = .fin t)
-    (ht : (t - 1).natAbs ≤ 2 ^ 53) (hu : rd u ≠ 0) :
+    (ht : t.natAbs ≤ 8640000000000000) (hu : rd u ≠ 0) :
     (iobRaw (T ++ [b]) p t).1 = (iobRaw T p t).1 + .fin (rd u) := by
   unfold iobRaw
   simp only [List.foldl_append, List.foldl_cons, List.foldl_nil, hc, hdia]

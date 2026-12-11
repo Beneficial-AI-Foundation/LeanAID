@@ -9,8 +9,10 @@ Freshness therefore needs a property of the run: a cycle sees the status
 `Reading.recorded`.
 
 **Hypotheses on the run `r`.**
-- `DatedReadings r`: every reading has `recorded = some x` with `x` finite and `x > 0`.
-- `DoubleDates r`: every recorded date is a positive double, `rd(x) = x`. It implies
+- `DatedReadings r`: every reading has `recorded = some x` with `x` finite, `x > 0` and
+  `x ≤ 8.64 · 10¹⁵` (JavaScript's largest date; a later one is an invalid date, `NaN`).
+- `DoubleDates r`: every recorded date is a positive double, `rd(x) = x`, up to
+  `8.64 · 10¹⁵`. It implies
   `DatedReadings r` (`DoubleDates.dated`).
 - `RecordedNear δ r`: every recorded date is within `δ` ms of the reading's `trueTime`.
 - `SpacedReadings g r`: along the run, each reading's recorded date is at least `g` ms
@@ -139,27 +141,40 @@ theorem getLastGlucose_date_inv (P : JsNum → Prop) {data0 : List Glucose.Entry
       · show P (glStep now st x).2.1; rw [h]; exact hP
       · show P (glStep now st x).2.1; rw [h, he]; exact hstep _ hP o ho
 
-/-- **Dated status.** If every entry of `data0` has a positive finite `date` and
-    `getLastGlucose data0` returns `gs`, then `gs.date` is a finite `d ≥ 0`. -/
+/-- The average of two dates within JavaScript's range is within it. -/
+theorem avg_le_maxTime {d x : Rat} (hd : d ≤ DateFmt.maxTime) (hx : x ≤ DateFmt.maxTime) :
+    Binary64.rd (Binary64.rd (d + x) / 2) ≤ DateFmt.maxTime := by
+  have h2 : Binary64.rd (17280000000000000 : Rat) = 17280000000000000 := by decide +kernel
+  have h1 : Binary64.rd (8640000000000000 : Rat) = 8640000000000000 := by decide +kernel
+  unfold DateFmt.maxTime at *
+  have a : Binary64.rd (d + x) ≤ 17280000000000000 := by rw [← h2]; exact Binary64.rd_mono (by grind)
+  have b : Binary64.rd (d + x) / 2 ≤ 8640000000000000 := by grind
+  rw [← h1]; exact Binary64.rd_mono b
+
+/-- **Dated status.** If every entry of `data0` has a positive finite `date` at most
+    8.64 · 10¹⁵ and `getLastGlucose data0` returns `gs`, then `gs.date` is a finite `d` with
+    `0 ≤ d ≤ 8.64 · 10¹⁵`. -/
 theorem getLastGlucose_dated {data0 : List Glucose.Entry} {gs : GlucoseStatus}
     (h : Glucose.getLastGlucose data0 = some gs)
-    (hd : ∀ e ∈ data0, ∃ x : Rat, e.date = some (.fin x) ∧ 0 < x) :
-    ∃ d : Rat, gs.date = some (.fin d) ∧ 0 ≤ d := by
-  have hdate : ∀ e ∈ data0, ∃ x : Rat, Glucose.getDateFromEntry e = .fin x ∧ 0 < x := by
+    (hd : ∀ e ∈ data0, ∃ x : Rat, e.date = some (.fin x) ∧ 0 < x ∧ x ≤ DateFmt.maxTime) :
+    ∃ d : Rat, gs.date = some (.fin d) ∧ 0 ≤ d ∧ d ≤ DateFmt.maxTime := by
+  have hdate : ∀ e ∈ data0, ∃ x : Rat, Glucose.getDateFromEntry e = .fin x ∧ 0 < x ∧ x ≤ DateFmt.maxTime := by
     intro e he
-    obtain ⟨x, hx, hx0⟩ := hd e he
-    refine ⟨x, ?_, hx0⟩
+    obtain ⟨x, hx, hx0, hxm⟩ := hd e he
+    refine ⟨x, ?_, hx0, hxm⟩
     unfold Glucose.getDateFromEntry
     simp [hx, show x ≠ 0 by grind]
-  obtain ⟨q, hq, hP⟩ := getLastGlucose_date_inv (fun q => ∃ d : Rat, q = .fin d ∧ 0 ≤ d) h
-    (fun e he => by obtain ⟨x, hx, hx0⟩ := hdate e he; exact ⟨x, hx, Rat.le_of_lt hx0⟩)
+  obtain ⟨q, hq, hP⟩ := getLastGlucose_date_inv
+    (fun q => ∃ d : Rat, q = .fin d ∧ 0 ≤ d ∧ d ≤ DateFmt.maxTime) h
+    (fun e he => by obtain ⟨x, hx, hx0, hxm⟩ := hdate e he; exact ⟨x, hx, Rat.le_of_lt hx0, hxm⟩)
     (fun q hq e he => by
-      obtain ⟨d, rfl, hd0⟩ := hq
-      obtain ⟨x, hx, hx0⟩ := hdate e he
+      obtain ⟨d, rfl, hd0, hdm⟩ := hq
+      obtain ⟨x, hx, hx0, hxm⟩ := hdate e he
       rw [hx, fin_add, show (2 : JsNum) = .fin 2 from rfl, fin_div (by decide)]
-      exact ⟨_, rfl, Binary64.rd_nonneg (div_nonneg' (by decide) (Binary64.rd_nonneg (by grind)))⟩)
-  obtain ⟨d, rfl, hd0⟩ := hP
-  exact ⟨d, hq, hd0⟩
+      exact ⟨_, rfl, Binary64.rd_nonneg (div_nonneg' (by decide) (Binary64.rd_nonneg (by grind))),
+        avg_le_maxTime hdm hxm⟩)
+  obtain ⟨d, rfl, hd0, hdm⟩ := hP
+  exact ⟨d, hq, hd0, hdm⟩
 
 /-- **Status date between entry dates.** If every entry of `data0` has a `date` `x` that is a
     positive double, `x > 0` and `rd(x) = x`, and `getLastGlucose data0` returns `gs`, then
@@ -203,11 +218,13 @@ theorem getLastGlucose_date_between {data0 : List Glucose.Entry} {gs : GlucoseSt
 
 /-! ### How oref0 reads the status date, and a missing status -/
 
-/-- For `d ≥ 0`, `DateFmt.timeClip d = ⌊d⌋`: `new Date(d)` truncates a nonnegative date to
-    whole milliseconds. JavaScript also gives an invalid date above 8.64 · 10¹⁵ ms, which
-    `DateFmt.timeClip` does not model. -/
-theorem timeClip_nonneg {d : Rat} (h : 0 ≤ d) : DateFmt.timeClip (.fin d) = .fin (d.floor : Rat) := by
-  simp [DateFmt.timeClip, show ¬ d < 0 by grind]
+/-- For `0 ≤ d ≤ 8.64 · 10¹⁵`, `DateFmt.timeClip d = ⌊d⌋`: `new Date(d)` truncates a
+    nonnegative date to whole milliseconds. Above 8.64 · 10¹⁵ ms the date is invalid (`NaN`). -/
+theorem timeClip_nonneg {d : Rat} (h : 0 ≤ d) (hr : d ≤ DateFmt.maxTime) :
+    DateFmt.timeClip (.fin d) = .fin (d.floor : Rat) := by
+  have hm : (0 : Rat) ≤ DateFmt.maxTime := by unfold DateFmt.maxTime; decide
+  have hn : ¬ (d < -DateFmt.maxTime ∨ DateFmt.maxTime < d) := by grind
+  simp [DateFmt.timeClip, hn, show ¬ d < 0 by grind]
 
 /-- If the profile `p` has a `current_basal` and there is no glucose status, `determineBasal`
     issues neither a rate nor a microbolus. oref0 stops with an error at the missing date. -/
@@ -224,7 +241,8 @@ theorem no_status_no_dose {inp : DBInputs} {p : Profile} (hp : inp.profile = som
 
 /-- Every reading of the run `r` has a positive finite recorded date. -/
 def DatedReadings (r : Run Event) : Prop :=
-  ∀ st ∈ r, ∀ rd : Reading, Event.reading rd ∈ st.events → ∃ x : Rat, rd.recorded = some (.fin x) ∧ 0 < x
+  ∀ st ∈ r, ∀ rd : Reading, Event.reading rd ∈ st.events →
+    ∃ x : Rat, rd.recorded = some (.fin x) ∧ 0 < x ∧ x ≤ DateFmt.maxTime
 
 theorem readings_applyEvent_eq (t : Int) (s : PState) (e : Event) :
     (applyEvent t s e).readings = (match e with | .reading x => x :: s.readings | _ => s.readings) := by
@@ -337,20 +355,20 @@ theorem p1_dated {env : Env} {r : Run Event} (hl : Legal env r) (he : ValidEnv e
     rw [← hres] at this
     exact noinc this.1 (Or.inr (Or.inr this.2))
   | some gs =>
-    have hdat : ∀ e ∈ entries c.pre, ∃ x : Rat, e.date = some (.fin x) ∧ 0 < x := by
+    have hdat : ∀ e ∈ entries c.pre, ∃ x : Rat, e.date = some (.fin x) ∧ 0 < x ∧ x ≤ DateFmt.maxTime := by
       intro e he'
       simp only [entries, List.mem_map] at he'
       obtain ⟨rd, hrd, rfl⟩ := he'
       exact readings_cycles hd c hc rd hrd
     have hgl : Glucose.getLastGlucose (entries c.pre) = some gs := by rw [← lc.glucose, hgs]
-    obtain ⟨d, hdd, hd0⟩ := getLastGlucose_dated hgl hdat
+    obtain ⟨d, hdd, hd0, hdm⟩ := getLastGlucose_dated hgl hdat
     refine ⟨gs, d, rfl, hdd, hd0, ?_⟩
     have hnow := lc.now
     apply Classical.byContradiction
     intro hbad
     have hst : cgmStale (gluVals (.fin c.inp.clock.now) gs) = true := by
       rw [hnow]
-      apply stale_of_clip (n := d.floor) (by simp [hdd, Option.js_some, timeClip_nonneg hd0])
+      apply stale_of_clip (n := d.floor) (by simp [hdd, Option.js_some, timeClip_nonneg hd0 hdm])
       by_cases h1 : ((c.time - d.floor : Int) : Rat) / 60000 < 12 + 1/20
       · right; grind
       · left; grind
@@ -365,10 +383,10 @@ theorem p1_dated {env : Env} {r : Run Event} (hl : Legal env r) (he : ValidEnv e
 
 /-! ### Freshness in true time -/
 
-/-- Every reading of `r` has a recorded date that is a positive double. -/
+/-- Every reading of `r` has a recorded date that is a positive double within JavaScript's range. -/
 def DoubleDates (r : Run Event) : Prop :=
   ∀ st ∈ r, ∀ rd : Reading, Event.reading rd ∈ st.events →
-    ∃ x : Rat, rd.recorded = some (.fin x) ∧ 0 < x ∧ Binary64.rd x = x
+    ∃ x : Rat, rd.recorded = some (.fin x) ∧ 0 < x ∧ x ≤ DateFmt.maxTime ∧ Binary64.rd x = x
 
 /-- Every recorded date of `r` is within `δ` ms of the true time of its reading. -/
 def RecordedNear (δ : Rat) (r : Run Event) : Prop :=
@@ -377,8 +395,8 @@ def RecordedNear (δ : Rat) (r : Run Event) : Prop :=
 
 theorem DoubleDates.dated {r : Run Event} (h : DoubleDates r) : DatedReadings r := by
   intro st hst rd hrd
-  obtain ⟨x, hx, hx0, -⟩ := h st hst rd hrd
-  exact ⟨x, hx, hx0⟩
+  obtain ⟨x, hx, hx0, hxm, -⟩ := h st hst rd hrd
+  exact ⟨x, hx, hx0, hxm⟩
 
 /-- **Freshness in true time.** Let `r` be a legal run of `env` with `ValidEnv env`,
     `DoubleDates r` and `RecordedNear δ r`. Then every cycle of `r` at time `t` that issues a
@@ -405,7 +423,8 @@ theorem p1_true_age {env : Env} {r : Run Event} {δ : Rat} (hl : Legal env r) (h
     intro e he'
     simp only [entries, List.mem_map] at he'
     obtain ⟨rd, hrd, rfl⟩ := he'
-    exact hwc rd hrd
+    obtain ⟨x, hx, hx0, -, hxd⟩ := hwc rd hrd
+    exact ⟨x, hx, hx0, hxd⟩
   obtain ⟨d', hdd', ⟨e1, he1, n1, hn1, h1⟩, ⟨e2, he2, n2, hn2, h2⟩⟩ := getLastGlucose_date_between hgl hdat
   rw [hdd] at hdd'
   cases hdd'

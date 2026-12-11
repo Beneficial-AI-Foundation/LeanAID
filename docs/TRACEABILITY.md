@@ -28,7 +28,7 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | SR2011 1.3.11; HA2010 3.1.3 | R16 DIA lower bounds | `curveSetup_dia`; `iobTotal_no_dia` | IOB-08 | proved when `dia` is a number; without it IOB is 0 (**finding F-31**), which `--safe` now refuses |
 | HA2010 3.1.3 | R17 IOB of one dose | `bilinear_at_zero`, `bilinear_after_dia`, `bilinear_negative` | IOB-01–07 | partly proved, partly false (F-10) |
 | HA2010 3.1.3 | R18 IOB = specification | (M8) | IOB-10–26 | planned (stretch); the bilinear curve dips below 0 (F-10, `bilinear_negative`) |
-| SR2011 1.8.2 | R19 suspended time | (M8) | IOB-15–20 | planned |
+| SR2011 1.8.2 | R19 suspended time | — | IOB-15–20; `scripts/findings/f32.js` | does not hold for oref0 (F-32) |
 | HA2010 1.1, 2.14 | R20 bounded delivery | `Time.p6_delivered_sched`, with `Time.p6_bolus` for the number of microboluses | simulation (M11) | proved in part, in the pump model (start within the cap; no hand-set temps or profile changes; the model's pump rejects NaN commands) |
 | SR2011 1.3.16 | R21 no stacking | (M9) | simulation (M11) | planned (stretch); for net IOB: microbolus IOB alone can exceed `max_iob` (F-21) |
 | CFR862 (b)(4) | R22 determinism | by construction | `scripts/check.sh` | `scripts/check.sh` passes |

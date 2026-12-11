@@ -462,8 +462,22 @@ theorem low_glucose_suspend_dur {inp : DBInputs} (hv : ValidInput inp) {pre : Pr
 
 /-! ### R12 restated with hypotheses independent of the implementation -/
 
-theorem timeClip_int (d : Int) : DateFmt.timeClip (.fin (d : Rat)) = .fin (d : Rat) := by
-  show JsNum.fin (if (d : Rat) < 0 then -(((-(d : Rat))).floor : Rat) else ((d : Rat).floor : Rat)) = _
+/-- A whole number of milliseconds of absolute value at most 8.64 · 10¹⁵ is in JavaScript's date range. -/
+theorem range_of_natAbs (t : Int) (hr : t.natAbs ≤ 8640000000000000) :
+    -DateFmt.maxTime ≤ (t : Rat) ∧ (t : Rat) ≤ DateFmt.maxTime := by
+  have h1 : (-8640000000000000 : Int) ≤ t := by omega
+  have h2 : t ≤ (8640000000000000 : Int) := by omega
+  have e1 : ((-8640000000000000 : Int) : Rat) = -DateFmt.maxTime := by unfold DateFmt.maxTime; rfl
+  have e2 : ((8640000000000000 : Int) : Rat) = DateFmt.maxTime := by unfold DateFmt.maxTime; rfl
+  exact ⟨e1 ▸ (Rat.intCast_le_intCast.mpr h1), e2 ▸ (Rat.intCast_le_intCast.mpr h2)⟩
+
+/-- A whole-millisecond date within JavaScript's range (±8.64 · 10¹⁵ ms) is kept as it is. -/
+theorem timeClip_int (d : Int) (hr : -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime) :
+    DateFmt.timeClip (.fin (d : Rat)) = .fin (d : Rat) := by
+  have hn : ¬ ((d : Rat) < -DateFmt.maxTime ∨ DateFmt.maxTime < (d : Rat)) := by grind
+  show (if (d : Rat) < -DateFmt.maxTime ∨ DateFmt.maxTime < (d : Rat) then JsNum.nan else
+    JsNum.fin (if (d : Rat) < 0 then -(((-(d : Rat))).floor : Rat) else ((d : Rat).floor : Rat))) = _
+  simp only [hn, ↓reduceIte]
   rw [show (-(d : Rat)) = ((-d : Int) : Rat) by push_cast; rfl, Rat.floor_intCast, Rat.floor_intCast]
   split <;> simp
 
@@ -524,11 +538,12 @@ theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
               ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
     cgmError (gluVals (.fin inp.clock.now) gs) = true := by
   unfold cgmError
-  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, h⟩ | h
+  rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, hr1, hr2, h⟩ | h
   · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
       unfold cgmBad gluVals; simp only [hb, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.le_fin, JsNum.seq_fin, decide_eq_true_eq, Bool.or_eq_true]
       rcases h with h | h
@@ -540,7 +555,7 @@ theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
       right; exact h
     simp [this]
   · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
-      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int])
+      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int d ⟨hr1, hr2⟩])
       have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
       rwa [hz] at h
     simp [this]
@@ -560,6 +575,7 @@ theorem cgm_unreliable_no_increase_dur {inp : DBInputs} {p : Profile} {gs : Gluc
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
+              -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
               ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
     CgmSafe inp p (determineBasal inp) :=

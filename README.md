@@ -13,14 +13,18 @@ This repository contains:
    (`determine-basal`), the temp-basal cap and rounding, insulin on board, the basal schedule,
    the glucose status and the meal history. That is the part of oref0 that decides each dose:
    10 of the 31 files of its algorithm library (`lib/`), 2,483 of 5,595 lines of JavaScript
-   (44%), translated into 3,196 lines of Lean (`docs/numbers.json`, `translated`). Arithmetic follows JavaScript exactly: every
+   (44%), translated into 3,199 lines of Lean (`docs/numbers.json`, `linesOfLean.core`). Arithmetic follows JavaScript: every
    operation is computed on rationals and rounded to the nearest IEEE-754 double, with
-   JavaScript's NaN behaviour. The core uses no `Float`.
+   JavaScript's NaN behaviour. Three edge cases differ: division by zero gives NaN instead of
+   ±Infinity, overflow beyond about 1.8·10³⁰⁸ and `-0` are not modelled
+   ([docs/DESIGN.md](docs/DESIGN.md), D1-D3). The core uses no `Float`.
 2. **A native executable, `aid-lean`**, compiled from the same Lean code through Lean's C
    backend. `aid-lean determine-basal` takes the same files and prints the same JSON as
    `oref0-determine-basal`, so the two can be run side by side. Values of an unexpected JSON
    type, such as `null` or a number written as a string, are read as missing, unlike in
    JavaScript, so on those inputs the two can differ ([docs/DESIGN.md](docs/DESIGN.md), D4).
+   Division by zero (D1) is reached by one valid input found so far, a meal dated two hours
+   ahead (F-17): the rate is the same, but two prediction curves are missing from the JSON.
 3. **Tests against the original**, on the same inputs:
    - oref0's own test cases: 148 of 148 identical;
    - 100,000 random dose decisions: 100,000 identical, output byte for byte;
@@ -32,7 +36,7 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs**: 361 theorems, no `sorry`, standard axioms only. They include
+4. **Machine-checked proofs**: 362 theorems, no `sorry`, standard axioms only. They include
    safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
    that is a number stays within the maximum rate, up to half a pump step from rounding, no insulin when glucose is below oref0's low threshold, no extra boluses and no
    rate set above the sensitivity-adjusted normal rate at the insulin-on-board limit, bad sensor data never adds insulin),
@@ -106,7 +110,8 @@ One decision, as `oref0-determine-basal`:
   --auto-sens autosens.json --meal meal.json [--microbolus] [--currentTime T] [--safe]
 ```
 
-`--safe` refuses inputs with an undated glucose reading, a missing maximum-basal setting,
+`--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
+from, has no date, a missing maximum-basal setting,
 carbs without a meal time, a profile without a numeric `dia` (F-31), or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
 wrongly typed values (D4).
