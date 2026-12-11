@@ -2,6 +2,15 @@
 
 **Research artifact. Not a medical device. Nothing here may be used to dose insulin.**
 
+**What the proofs are about.** The decisions of the Lean translation, one call at a time, for
+input that passes our validity checks, each with the exceptions listed in
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): the rate and boluses the program asks for, not
+the insulin a pump delivers or a patient's glucose. They take insulin on board and the
+glucose predictions as the program computes them; those calculations are tested, not proved.
+That the translation decides as oref0 does is tested, not proved. Of 23 rules adapted from
+FDA research on insulin pumps, 10 are proved, 6 in part, and 3 do not hold for oref0
+(findings); the findings are the main result.
+
 [oref0](https://github.com/openaps/oref0) is the open-source algorithm that decides insulin
 doses in do-it-yourself automated insulin delivery systems (OpenAPS, and the dosing logic of
 AndroidAPS, Trio and iAPS). It is written in JavaScript and has never been reviewed by a
