@@ -34,7 +34,7 @@ This repository contains:
      ([docs/SIM.md](docs/SIM.md)).
 4. **Machine-checked proofs**: 361 theorems, no `sorry`, standard axioms only. They include
    safety rules traced to FDA research on insulin pumps (every rate the algorithm sets
-   stays within the maximum rate, no insulin when glucose is below oref0's low threshold, no extra boluses and no
+   that is a number stays within the maximum rate, up to half a pump step from rounding, no insulin when glucose is below oref0's low threshold, no extra boluses and no
    rate set above the sensitivity-adjusted normal rate at the insulin-on-board limit, bad sensor data never adds insulin),
    each with the conditions and exceptions listed in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and 52 of oref0's
    unit tests generalized: 40 to a general rule, 12 to the action oref0 takes.

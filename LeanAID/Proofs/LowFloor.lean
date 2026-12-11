@@ -176,7 +176,7 @@ theorem prelude_glucose {inp : DBInputs} {pre : Pre} (h : dbPrelude inp = .ok pr
   subst hg
   exact ⟨rfl, rfl, mn, mx, hmn, hmx, rfl⟩
 
-/-- **R8 at an absolute glucose level.** For valid input whose prelude succeeds, if
+/-- **H3 (R8) at an absolute glucose level.** For valid input whose prelude succeeds, if
     * the profile's `min_bg` is at least 69 mg/dL,
     * `resistance_lowers_target` is off (otherwise autosens can lower `min_bg` toward 60
       and the threshold toward 50, `resistance_lowers_threshold`), and
