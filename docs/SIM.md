@@ -317,6 +317,7 @@ synthetic stepped schedule, 2 days, SMB off, and no manual temps. A long manual 
 
 ```bash
 .venv/bin/python sim/harness.py --patient 'child#008' --controller aid-lean --days 2 --fault f12
-nohup caffeinate -i sim/run_all.sh > sim/out/run_all.log 2>&1 &   # the 12-hour job list
+nohup caffeinate -i sim/run_all.sh > sim/out/run_all.log 2>&1 &   # the 12-hour job list (macOS)
+nohup sim/run_all.sh > sim/out/run_all.log 2>&1 &                 # the same on Linux
 .venv/bin/python sim/report.py                                    # report.json, plots (2 min)
 ```

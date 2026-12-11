@@ -57,13 +57,16 @@ echo "check.sh: no forbidden constructs in $(echo "$lean_files" | wc -l | tr -d 
 
 # Axioms of headline theorems
 if [ -s scripts/headline.txt ]; then
-  tmp=$(mktemp -t leanaid-axioms).lean
+  # mktemp -d with an explicit XXXXXX template works with both GNU (Linux) and BSD (macOS)
+  # mktemp; stop if it fails instead of writing a file into the checkout.
+  tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/leanaid-axioms.XXXXXX") || { echo "check.sh: mktemp failed"; exit 1; }
+  tmp="$tmpdir/axioms.lean"
   {
     echo "import LeanAID"
     grep -vE '^\s*(#|$)' scripts/headline.txt | while read -r thm; do echo "#print axioms $thm"; done
   } > "$tmp"
   out=$(lake env lean "$tmp" 2>&1); rc=$?
-  rm -f "$tmp"
+  rm -rf "$tmpdir"
   echo "$out"
   if [ $rc -ne 0 ]; then echo "check.sh: could not print axioms"; exit 1; fi
   bad=$(echo "$out" | grep -oE "\[[^]]*\]" | tr -d '[]' | tr ',' '\n' | sed 's/^ *//' \

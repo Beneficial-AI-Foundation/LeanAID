@@ -112,7 +112,8 @@ One decision, as `oref0-determine-basal`:
 
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
 from, has no date, a missing maximum-basal setting,
-carbs without a meal time, a profile without a numeric `dia` (F-31), or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
+carbs without a meal time, a profile without a numeric `dia` (F-31), an `--auto-sens` or
+`--meal` file it cannot read or parse, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
 wrongly typed values (D4).
 

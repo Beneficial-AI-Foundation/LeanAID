@@ -142,12 +142,22 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
     -- docs/DESIGN.md, "What `--safe` rejects": (0) a field the model reads that is `null` or
     -- of an unexpected JSON type (D4), (1) profile/autosens outside V0-V10,
     -- (2) carbs without lastCarbTime (F-06), (3) a glucose reading without a finite date (F-11),
-    -- (4) COB without positive carbs (F-23), (5) a profile without a numeric dia (F-31)
+    -- (4) COB without positive carbs (F-23), (5) a profile without a numeric dia (F-31),
+    -- (6) a named autosens or meal file that cannot be read or parsed
     let optJson (f : Option String) : IO (Option Json) := match f with
       | none => pure none
       | some f => do try pure (some (← readJson f)) catch _ => pure none
     let typeBad := typeIssues ioj ctj glj prj (← optJson autosensFile) (← optJson mealFile)
-    let reasons : List String :=
+    -- (6) an autosens or meal file that was named but cannot be read or parsed. oref0 then
+    -- carries on without it (autosens ratio 1, no meal data), and so does aid-lean without
+    -- --safe; with --safe a file the user named must be usable.
+    let unreadable (what : String) (f : Option String) : IO (List String) := match f with
+      | none => pure []
+      | some f => do
+        try let _ ← readJson f; pure []
+        catch _ => pure [s!"{what} file {f} cannot be read or parsed (oref0 would carry on without it)"]
+    let fileBad := (← unreadable "autosens" autosensFile) ++ (← unreadable "meal" mealFile)
+    let reasons : List String := fileBad ++
       (if typeBad.isEmpty then [] else
         [s!"null or wrongly typed values, which JavaScript reads differently (D4): {", ".intercalate typeBad}"]) ++
       (if validInputB inp then [] else ["profile or autosens outside the valid domain (V0-V10)"]) ++

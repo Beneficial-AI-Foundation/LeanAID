@@ -174,13 +174,14 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 | `typeIssues` (`App/Json.lean`) | a field the model reads (listed beside the readers) whose value is `null` or of another JSON type than the reader expects, e.g. `"maxSMBBasalMinutes": null` or `"enableSMB_always": "false"` | D4: oref0 reads these differently from aid-lean, in either direction |
 | `validInputB inp = false` | a profile violating V0–V8 or V10 (e.g. missing or non-numeric `current_basal`, `max_basal`, `max_daily_basal`, `max_iob`, `sens`; `max_basal` or `max_daily_basal` below `current_basal`; `max_basal` above 2^30; a safety multiplier below 1; `autosens_max` with more than two decimals or with `current_basal × autosens_max > maxSafeBasal`; a non-positive `bolus_increment`), or autosens data violating V9 (non-numeric or non-positive ratio, or `current_basal × ratio > maxSafeBasal`) | outside the domain of the safety theorems; F-12 (without `max_basal` the clamp does not apply) |
 | meal data with truthy `carbs` and no numeric `lastCarbTime` | carbs without a carb time | F-06 (NaN rate) |
-| the glucose status has no finite `date` | CGM entries without `date`, `display_time` or `dateString` (or unparsable ones) | F-11 (staleness check skipped; maximum rate on an old reading) |
+| the glucose status has no finite `date` | a newest CGM entry without `date`, `display_time` or `dateString` (or with an unparsable one, or one beyond JavaScript's date range); older undated entries are not checked, and oref0 skips them when it averages | F-11 (staleness check skipped; maximum rate on an old reading) |
 | meal data with truthy `mealCOB` and `carbs` missing or not positive | COB without carbs | F-23 (NaN `minGuardBG`; at low BG a zero temp with NaN duration) |
 | the profile has no numeric `dia` | a profile without `dia`, or with a non-numeric one | F-31 (IOB computed from that profile is 0; `determine-basal` does not read `dia` itself) |
+| a named `--auto-sens` or `--meal` file cannot be read or parsed | a missing, unreadable or malformed optional file | oref0 (and `aid-lean` without `--safe`) carries on without it, with autosens ratio 1 or no meal data, which the user who named the file probably did not intend |
 
 It does **not** reject: stale, noisy, flat or error-coded readings (oref0 handles these,
 and H5a proves the result does not increase insulin); IOB data, current temp or meal data
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
 possible in ways not listed above); a wrong clock. `--safe` is part of the unverified
-shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other five
+shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other six
 checks are not proved.

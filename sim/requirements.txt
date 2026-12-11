@@ -36,3 +36,6 @@ typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.6.3
 zipp==3.23.1
+# simglucose 0.2.11 imports pkg_resources, which setuptools 81 removed. `python3 -m venv`
+# seeds setuptools; other tools (e.g. `uv venv`) do not, so it is listed here.
+setuptools<81

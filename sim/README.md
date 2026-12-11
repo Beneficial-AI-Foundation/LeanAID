@@ -73,12 +73,20 @@ From simglucose's `vpatient_params.csv` and `Quest.csv`, through oref0's own
 
 ## Running
 
+The pinned versions are for **Python 3.9** (the M11 runs used 3.9.6). With a newer Python,
+pip has no ready-made packages for some of them and builds them from source (slow, and it
+may fail). Use `python3.9` if your default `python3` is newer:
+
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r sim/requirements.txt
+python3.9 -m venv .venv && .venv/bin/pip install -r sim/requirements.txt
 lake build aid-lean
 .venv/bin/python sim/harness.py --patient 'adult#001' --controller aid-lean --days 1
-nohup caffeinate -i sim/run_all.sh > sim/out/run_all.log 2>&1 &
+nohup caffeinate -i sim/run_all.sh > sim/out/run_all.log 2>&1 &   # macOS
+nohup sim/run_all.sh > sim/out/run_all.log 2>&1 &                 # Linux (no caffeinate)
 ```
+
+`caffeinate -i` only keeps a Mac from sleeping during the 12-hour job list; on Linux leave
+it out and keep the machine awake by other means.
 
 Each run writes `sim/out/runs/<run>.jsonl.gz` (one row per step: true BG, CGM, the
 full controller input, both outputs, IOB, monitor result, insulin delivered) and,
