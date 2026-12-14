@@ -132,7 +132,10 @@ One decision, as `oref0-determine-basal`:
 ```
 
 `T` is epoch milliseconds (as in oref0's `examples/example.sh`) or an ISO date; a time
-that cannot be read is an error, never replaced by the clock.
+that cannot be read is an error, never replaced by the clock. As in oref0, a date and time
+without a zone is local time, and an empty value or `0` means "not given". The forms that
+are read, and the cases where `aid-lean` and oref0 still differ, are in
+[docs/DESIGN.md](docs/DESIGN.md), "Time".
 
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
 from, has no date, a missing maximum-basal setting,

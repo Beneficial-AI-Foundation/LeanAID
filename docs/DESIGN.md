@@ -95,7 +95,38 @@ time-zone offset and name that JavaScript would use for `getMinutes()` and
 reads it with `new Date(x)`: a whole number is epoch milliseconds, anything else an ISO date.
 One difference: a time that cannot be read, or lies outside JavaScript's date range, is an
 error (exit 1), where oref0 carries on with an invalid date. `aid-lean` never falls back to
-the clock when `--currentTime` is given.
+the clock when `--currentTime` is given, except for an empty value and `0` (below).
+
+The details (`currentTimeOf` and `localToUtc` in `App/Main.lean`; `scripts/current-time-test.sh`
+compares 36 values with `oref0-determine-basal`):
+- A whole number is read as a number only without a leading zero, a `+` sign or a space.
+  With one of these, oref0 gets a string, and `new Date` reads it as a date text: an
+  invalid date for a long number (`01527924300000`), a year for a short one (`00` is the
+  year 2000, `+2018` and ` 2018` are 1 January 2018, local time). `aid-lean` gives the error
+  for all of them.
+- An empty value and `0` are "not given" for oref0 (both are falsy in JavaScript), and the
+  system clock is used. `aid-lean` does the same.
+- The date form is `YYYY-MM-DD`, optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`,
+  `±HH:MM` or `±HHMM`). A date and time without a zone is local time, and the instant is
+  the one ECMAScript picks: the offset in force at that date, in seconds; the earlier
+  instant when the clocks are set back; the offset from before the change for the hour that
+  is skipped when the clocks are set forward.
+- oref0 also reads numbers with a fraction, an exponent or a `0x` prefix, years with a sign
+  and six digits, a lower-case `z`, and date texts such as `Sat Jun 02 2018 07:25:00
+  GMT+0000`. `aid-lean` gives the error for these.
+
+What "carries on with an invalid date" means: in oref0 the age of the glucose reading becomes
+`NaN`, every comparison with it is false, so the check for old glucose data never fires and
+oref0 decides as if the data were fresh (on its example files: 1 U/h for 30 minutes).
+`Clock.now` is an integer and cannot be an invalid date. The theorems about stale glucose
+data hold for every integer clock and say nothing about oref0 called with an invalid
+`currentTime`. This is the same kind of gap as the former D8, for the clock.
+
+Not the same as oref0, and not an error: `dateParse` (`App/Json.lean`) does not check ranges,
+so it gives a time for some dates that JavaScript makes invalid (month 13, hour 25, a
+one-digit month, the offset `+02`). The JSON readers use the same function for the dates in
+the input files. Outside `TZ=UTC`, the zone name in the `reason` text differs from oref0's,
+and for times before 1 March of the year 0 the date text is one day ahead.
 
 ## Transcription structure
 

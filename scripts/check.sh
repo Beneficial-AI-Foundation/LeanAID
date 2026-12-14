@@ -118,4 +118,8 @@ fi
 if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
   bash scripts/safe-test.sh || { echo "check.sh: --safe regression cases fail"; exit 1; }
 fi
+# How --currentTime is read (App/Main.lean, `currentTimeOf`), compared with oref0 if installed
+if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
+  bash scripts/current-time-test.sh || { echo "check.sh: --currentTime regression cases fail"; exit 1; }
+fi
 echo "check.sh: OK"
