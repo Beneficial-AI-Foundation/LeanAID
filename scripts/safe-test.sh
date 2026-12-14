@@ -48,5 +48,18 @@ run 2 "null value (D4)"                     "${base[@]}" glucose.json p_null.jso
 run 2 "carbs without lastCarbTime (F-06)"   "${base[@]}" glucose.json profile.json --meal m_nocarbtime.json
 run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
 run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
-[ $fail -eq 0 ] && echo "safe-test: 10/10 cases as expected"
+
+# --currentTime (docs/DESIGN.md, "Time"): epoch milliseconds, as oref0's examples/example.sh
+# passes it, must decide exactly as the same time given as an ISO date; an unreadable time
+# is an error (exit 1), never replaced by the clock.
+ct() { (cd "$dir" && TZ=UTC "$OLDPWD/$B" determine-basal iob.json temp_basal.json glucose.json profile.json \
+  --auto-sens autosens.json --meal meal.json --microbolus --currentTime "$1" 2>/dev/null); }
+ms=$(ct 1527924300000); iso=$(ct 2018-06-02T07:25:00Z)
+if [ -z "$ms" ] || [ "$ms" != "$iso" ]; then echo "safe-test: FAIL --currentTime in epoch ms differs from the ISO date"; fail=1; fi
+ct garbage >/dev/null; got=$?
+if [ "$got" -ne 1 ]; then echo "safe-test: FAIL unreadable --currentTime: exit $got, expected 1"; fail=1; fi
+ct 8640000000000001 >/dev/null; got=$?
+if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime beyond JavaScript's range: exit $got, expected 1"; fail=1; fi
+
+[ $fail -eq 0 ] && echo "safe-test: 13/13 cases as expected"
 exit $fail

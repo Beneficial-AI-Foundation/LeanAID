@@ -51,6 +51,9 @@ def readJson (path : String) : IO Json := do
 /-- Local time zone: offset in minutes and the name JavaScript prints. -/
 def localZone (nowMs : Int) : IO (Int × String) := do
   let tzEnv ← IO.getEnv "TZ"
+  -- `TZ=UTC` directly: on Windows the zone database asks Windows and ignores `TZ`.
+  if tzEnv == some "UTC" || tzEnv == some "Etc/UTC" then
+    return (0, "Coordinated Universal Time")
   try
     let rules ← Std.Time.Database.defaultGetLocalZoneRules
     let ts := Std.Time.Timestamp.ofMillisecondsSinceUnixEpoch (.ofInt nowMs)
@@ -100,10 +103,22 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
   -- the clock
   let wallNow : Int := (← Std.Time.Timestamp.now).toMillisecondsSinceUnixEpoch.val
   let (tz0, _) ← localZone wallNow
+  -- `--currentTime` as oref0 reads it (`new Date(x)`): a whole number is epoch
+  -- milliseconds, anything else a date string. A time that cannot be read, or lies
+  -- outside JavaScript's date range, is an error: we never fall back to the clock.
   let now : Int ← match o.currentTime with
-    | some t => match dateParse t tz0 with
-      | some ms => pure ms
-      | none => pure wallNow
+    | some t =>
+      let cs := ((t.toList.dropWhile Char.isWhitespace).reverse.dropWhile Char.isWhitespace).reverse
+      let parsed : Option Int := match cs with
+        | '-' :: ds => (digits ds).map (fun n => -(n : Int))
+        | ds => match digits ds with
+          | some n => some (n : Int)
+          | none => dateParse t tz0
+      match parsed with
+      | some ms =>
+        if ms.natAbs ≤ 8640000000000000 then pure ms
+        else throw (IO.userError s!"--currentTime {t} is outside JavaScript's date range")
+      | none => throw (IO.userError s!"Could not parse --currentTime {t}: give epoch milliseconds or an ISO date such as 2018-06-02T07:25:00Z")
     | none => pure wallNow
   let (tz, tzName) ← localZone now
   let ioj ← readJson o.positional[0]!

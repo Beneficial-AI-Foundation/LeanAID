@@ -96,7 +96,9 @@ Project page: <https://beneficial-ai-foundation.github.io/LeanAID/>
 ## Build and check
 
 Prerequisites: [elan](https://github.com/leanprover/elan) (the Lean version is in
-`lean-toolchain`).
+`lean-toolchain`). Supported platforms: Linux and macOS. On Windows, `lake build` and
+`aid-lean` work, but `lake test` and the scripts need bash and python3 on PATH (Git Bash
+or WSL), and only `TZ=UTC` is honoured: any other zone comes from Windows' own setting.
 
 ```bash
 lake build                         # the translation, all proofs, the conformance checks
@@ -128,6 +130,9 @@ One decision, as `oref0-determine-basal`:
 .lake/build/bin/aid-lean determine-basal iob.json currenttemp.json glucose.json profile.json \
   --auto-sens autosens.json --meal meal.json [--microbolus] [--currentTime T] [--safe]
 ```
+
+`T` is epoch milliseconds (as in oref0's `examples/example.sh`) or an ISO date; a time
+that cannot be read is an error, never replaced by the clock.
 
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
 from, has no date, a missing maximum-basal setting,

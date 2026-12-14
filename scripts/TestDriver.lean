@@ -10,7 +10,10 @@
 
 /-- Run `cmd args`, print its output, and return its exit code. -/
 def step (cmd : String) (args : Array String) : IO UInt32 := do
-  let out ← IO.Process.output { cmd, args }
+  let out ← try IO.Process.output { cmd, args }
+    catch e =>
+      IO.eprintln s!"lake test: could not run `{cmd}` ({e}). The checks need bash and python3 on PATH (on Windows: Git Bash or WSL)."
+      return 127
   IO.print out.stdout
   IO.eprint out.stderr
   return out.exitCode
@@ -22,5 +25,7 @@ def main : IO UInt32 := do
      ("bash", #["scripts/check.sh"])]
   for (cmd, args) in steps do
     let rc ← step cmd args
-    if rc != 0 then return rc
+    if rc != 0 then
+      IO.eprintln s!"lake test: step `{cmd} {" ".intercalate args.toList}` failed (exit {rc})."
+      return rc
   return 0

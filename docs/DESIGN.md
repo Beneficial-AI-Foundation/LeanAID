@@ -91,7 +91,11 @@ propagate it, and `!==` distinguishes `undefined` from `NaN`; all of this is mod
 `determine_basal` reads the clock (`new Date()`) when `currentTime` is not given. Here the
 current time is always an input (`Clock.now`, milliseconds), together with the local
 time-zone offset and name that JavaScript would use for `getMinutes()` and
-`Date.prototype.toString()`. The shell supplies them.
+`Date.prototype.toString()`. The shell supplies them. `--currentTime` is read as oref0
+reads it with `new Date(x)`: a whole number is epoch milliseconds, anything else an ISO date.
+One difference: a time that cannot be read, or lies outside JavaScript's date range, is an
+error (exit 1), where oref0 carries on with an invalid date. `aid-lean` never falls back to
+the clock when `--currentTime` is given.
 
 ## Transcription structure
 
