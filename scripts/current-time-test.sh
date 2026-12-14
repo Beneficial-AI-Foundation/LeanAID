@@ -39,6 +39,9 @@ same() {
     same_json "$got" "$(oref0 "$1")" || bad "$1" "JSON differs from oref0"
   elif [ -n "${2:-}" ]; then
     [ "$got" = "$iso" ] || bad "$1" "output differs from the ISO form"
+  else
+    n=$((n-1))
+    echo "current-time-test: SKIP --currentTime \"$1\": no oref0 or ISO comparison"
   fi
 }
 age() { grep -o 'read -\{0,1\}[0-9.]*m ago'; }
