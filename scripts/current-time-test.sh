@@ -1,0 +1,85 @@
+#!/bin/bash
+# Regression tests for `aid-lean determine-basal --currentTime T` (App/Main.lean,
+# `currentTimeOf`). Runs oref0's example input files with one value of T per case.
+#   same:  aid-lean prints the same JSON as oref0-determine-basal with the same T.
+#   clock: both use the system clock (T is empty or 0); the texts name the current year.
+#   error: aid-lean prints nothing and exits 1. oref0 reads most of these values as an
+#          invalid date and then skips its check for old glucose data.
+# Times before 1 March of the year 0 are left out of the `same` cases: the clock is read
+# correctly, but the date text that LeanAID.DateFmt prints for them differs from JavaScript's.
+# Without node or oref0's dependencies, the `same` cases compare with the ISO form only.
+# RESEARCH ARTIFACT. NOT FOR DOSING INSULIN.
+set -u
+cd "$(dirname "$0")/.."
+B="$PWD/.lake/build/bin/aid-lean"
+O="$PWD/vendor/oref0/bin/oref0-determine-basal.js"
+EX=vendor/oref0/examples
+export TZ=UTC
+files=(iob.json temp_basal.json glucose.json profile.json --auto-sens autosens.json --meal meal.json)
+have_oref0=0
+if command -v node >/dev/null 2>&1 && [ -d vendor/oref0/node_modules ]; then have_oref0=1; fi
+
+fail=0; n=0
+bad() { echo "current-time-test: FAIL --currentTime \"$1\": $2"; fail=1; }
+lean() { (cd "$EX" && "$B" determine-basal "${files[@]}" --currentTime "$1" 2>/dev/null); }
+oref0() { (cd "$EX" && node "$O" "${files[@]}" --currentTime "$1" 2>/dev/null); }
+same_json() { # two JSON texts: equal as values
+  node -e 'const a=JSON.parse(process.argv[1]),b=JSON.parse(process.argv[2]);
+           require("assert").deepStrictEqual(a,b)' "$1" "$2" 2>/dev/null
+}
+
+iso=$(lean 2018-06-02T07:25:00Z)
+case "$iso" in *'"deliverAt":"2018-06-02T07:25:00.000Z"'*) ;; *) bad 2018-06-02T07:25:00Z "no decision at the given time";; esac
+
+same() {
+  n=$((n+1)); local got; got=$(lean "$1"); local rc=$?
+  [ $rc -eq 0 ] || { bad "$1" "exit $rc, expected 0"; return; }
+  if [ $have_oref0 -eq 1 ]; then
+    same_json "$got" "$(oref0 "$1")" || bad "$1" "JSON differs from oref0"
+  elif [ -n "${2:-}" ]; then
+    [ "$got" = "$iso" ] || bad "$1" "output differs from the ISO form"
+  fi
+}
+clock() {
+  n=$((n+1)); local got; got=$(lean "$1"); local rc=$?
+  [ $rc -eq 0 ] || { bad "$1" "exit $rc, expected 0"; return; }
+  case "$got" in *"If current system time"*" $(date +%Y) "*) ;; *) bad "$1" "does not use the system clock";; esac
+  if [ $have_oref0 -eq 1 ]; then
+    case "$(oref0 "$1")" in *"If current system time"*" $(date +%Y) "*) ;; *) bad "$1" "oref0 does not use the system clock";; esac
+  fi
+}
+error() {
+  n=$((n+1)); local got; got=$(lean "$1"); local rc=$?
+  [ $rc -eq 1 ] || bad "$1" "exit $rc, expected 1"
+  [ -z "$got" ] || bad "$1" "printed a decision"
+}
+
+same 1527924300000 iso               # the form of oref0's examples/example.sh
+same 2018-06-02T07:25:00Z
+same 2018-06-02T07:25:00.000+00:00
+same 2018-06-02
+same 2018                            # a number: 2018 ms after the epoch, not the year
+same -1000
+same 8640000000000000                # the end of JavaScript's date range
+# No zone: local time with the offset of that date (summer time), not today's offset.
+# The decision is the one of the example, so the texts hold no zone name.
+TZ=Europe/Paris same 2018-06-02T09:25:00
+TZ=Europe/Paris same '2018-06-02 09:25'
+clock 0
+clock ''
+error 8640000000000001               # 1 ms beyond the range
+error -8640000000000001
+error 99999999999999999999
+error 01527924300000                 # leading zero: a string for yargs
+error +1527924300000
+error ' 1527924300000'
+error garbage
+error 1527924300000.7                # oref0 reads these three as numbers: not supported
+error 1.5279243e12
+error 0x163BF6B2CE0
+
+if [ $fail -eq 0 ]; then
+  if [ $have_oref0 -eq 1 ]; then echo "current-time-test: $n/$n cases as expected, compared with oref0"
+  else echo "current-time-test: $n/$n cases as expected (oref0 not run: node or vendor/oref0/node_modules missing)"; fi
+fi
+exit $fail
