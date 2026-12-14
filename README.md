@@ -142,8 +142,8 @@ optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`, `±HH:MM` or `±HHMM`), and
 `aid-lean` uses the same time as oref0. Limits ([docs/DESIGN.md](docs/DESIGN.md), "Time"):
 - For any other value `aid-lean` stops with an error. oref0 reads some of them as a time
   (a number with a fraction, a year with a sign and six digits, a date text such as
-  `Sat Jun 02 2018`) and most of them as an invalid date. With an invalid date, its check for old glucose data then never fires, and it decides
-  as if the data were fresh.
+  `Sat Jun 02 2018`) and most of them as an invalid date. With an invalid date, its check
+  for old glucose data never fires, and it decides as if the data were fresh.
 - The date reader does not check ranges. It accepts some dates that JavaScript rejects, such
   as month 13, hour 25 or a one-digit month, and `aid-lean` then decides with a time where
   oref0 has an invalid date.
