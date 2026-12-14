@@ -51,6 +51,9 @@ def readJson (path : String) : IO Json := do
 /-- Local time zone: offset in minutes and the name JavaScript prints. -/
 def localZone (nowMs : Int) : IO (Int × String) := do
   let tzEnv ← IO.getEnv "TZ"
+  -- `TZ=UTC` directly: on Windows the zone database asks Windows and ignores `TZ`.
+  if tzEnv == some "UTC" || tzEnv == some "Etc/UTC" then
+    return (0, "Coordinated Universal Time")
   try
     let rules ← Std.Time.Database.defaultGetLocalZoneRules
     let ts := Std.Time.Timestamp.ofMillisecondsSinceUnixEpoch (.ofInt nowMs)
@@ -88,37 +91,37 @@ partial def parseOpts (args : List String) (o : Opts := {}) : Except String Opts
   | a :: rest => if a.startsWith "-" then .error s!"Unknown argument: {a}" else
       parseOpts rest { o with positional := o.positional.push a }
 
-/-- The value of `--currentTime` as `oref0-determine-basal` reads it, for the forms
-    supported here. `tz` is the offset in minutes used for a date and time without a zone
-    (`determineBasalCmd` finds the right offset with `localToUtc`).
+/-- The value of `--currentTime` as `oref0-determine-basal` reads it (yargs, then
+    `new Date(x)`), for the forms supported here. `tz` is the offset in minutes used for a
+    date and time without a zone (`determineBasalCmd` finds the right offset with
+    `localToUtc`).
     - `some (some ms)`: the time, in milliseconds after the epoch.
     - `some none`: oref0 uses the system clock. An empty value and the number 0 are
       falsy in JavaScript, so oref0 reads them as "not given".
-    - `none`: not supported. oref0 gets an invalid date for most of these values and
-      then skips its check for old glucose data, so the command stops with an error.
+    - `none`: not supported.
 
-    A decimal whole number without a leading zero is a number for yargs, and
-    `new Date(n)` is `n` milliseconds after the epoch, valid up to ±8.64·10¹⁵. With a
-    leading zero or a `+` sign yargs passes a string. Numbers with a fraction, an
-    exponent or a `0x` prefix are numbers for oref0 and are not supported here. -/
+    A decimal whole number without a leading zero is a number for yargs. With a leading
+    zero, a `+` sign or a space, yargs passes a string and `new Date` makes it an invalid
+    date (`00` is the year 2000). Numbers with a fraction, an exponent or a `0x` prefix are
+    numbers for oref0 and are not supported here. -/
 def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
   let cs := t.toList
   let ds := match cs with
     | '-' :: r => r
     | r => r
   if cs.isEmpty then some none
-  else if !ds.isEmpty && ds.all Char.isDigit then
-    if ds.length > 1 && ds.head? == some '0' then none
-    else
-      let n : Nat := ds.foldl (fun a c => a * 10 + (c.toNat - '0'.toNat)) 0
-      if n == 0 then some none
-      else if n > 8640000000000000 then none
+  else match digits ds with
+    | some n =>
+      if ds.length > 1 && ds.head? == some '0' then none
+      else if n == 0 then some none
       else some (some (if cs.head? == some '-' then -(n : Int) else (n : Int)))
-  else (dateParse t tz).map some
+    | none => (dateParse t tz).map some
 
 /-- UTC offset of the local zone at an instant, in seconds. Some zones had offsets that
     are not whole minutes (Africa/Monrovia before 1972, local mean time before about 1900). -/
 def localOffsetSec (ms : Int) : IO Int := do
+  let tzEnv ← IO.getEnv "TZ"
+  if tzEnv == some "UTC" || tzEnv == some "Etc/UTC" then return 0
   try
     let rules ← Std.Time.Database.defaultGetLocalZoneRules
     let ts := Std.Time.Timestamp.ofMillisecondsSinceUnixEpoch (.ofInt ms)
@@ -151,14 +154,18 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
   let mealFile := o.meal <|> o.positional[5]?
   -- the clock
   let wallNow : Int := (← Std.Time.Timestamp.now).toMillisecondsSinceUnixEpoch.val
+  -- `--currentTime` as oref0 reads it (`currentTimeOf`, `localToUtc`). A time that cannot
+  -- be read, or lies outside JavaScript's date range, is an error: we never fall back to
+  -- the clock, except for an empty value and 0, which oref0 reads as "not given".
   let now : Int ← match o.currentTime with
     | some t => match currentTimeOf t 0, currentTimeOf t 1 with
-      -- the same result with two offsets: the value does not depend on the local zone
-      | some (some l), some (some l1) => if l == l1 then pure l else localToUtc l
       | some none, _ => pure wallNow
-      | _, _ =>
-        IO.eprintln s!"aid-lean: could not read --currentTime \"{t}\": give milliseconds after the epoch as a whole number, or an ISO 8601 date"
-        return 1
+      | some (some l), some (some l1) =>
+        -- the same result with two offsets: the value does not depend on the local zone
+        let ms ← if l == l1 then pure l else localToUtc l
+        if ms.natAbs ≤ 8640000000000000 then pure ms
+        else throw (IO.userError s!"--currentTime {t} is outside JavaScript's date range")
+      | _, _ => throw (IO.userError s!"Could not parse --currentTime {t}: give epoch milliseconds or an ISO date such as 2018-06-02T07:25:00Z")
     | none => pure wallNow
   let (tz, tzName) ← localZone now
   let ioj ← readJson o.positional[0]!

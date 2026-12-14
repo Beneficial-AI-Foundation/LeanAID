@@ -96,7 +96,9 @@ Project page: <https://beneficial-ai-foundation.github.io/LeanAID/>
 ## Build and check
 
 Prerequisites: [elan](https://github.com/leanprover/elan) (the Lean version is in
-`lean-toolchain`).
+`lean-toolchain`). Supported platforms: Linux and macOS. On Windows, `lake build` and
+`aid-lean` work, but `lake test` and the scripts need bash and python3 on PATH (Git Bash
+or WSL), and only `TZ=UTC` is honoured: any other zone comes from Windows' own setting.
 
 ```bash
 lake build                         # the translation, all proofs, the conformance checks
@@ -129,25 +131,18 @@ One decision, as `oref0-determine-basal`:
   --auto-sens autosens.json --meal meal.json [--microbolus] [--currentTime T] [--safe]
 ```
 
+`T` is epoch milliseconds (as in oref0's `examples/example.sh`) or an ISO date; a time
+that cannot be read is an error, never replaced by the clock. As in oref0, a date and time
+without a zone is local time, and an empty value or `0` means "not given". The forms that
+are read, and the cases where `aid-lean` and oref0 still differ, are in
+[docs/DESIGN.md](docs/DESIGN.md), "Time".
+
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
 from, has no date, a missing maximum-basal setting,
 carbs without a meal time, a profile without a numeric `dia` (F-31), an `--auto-sens` or
 `--meal` file it cannot read or parse, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
 wrongly typed values (D4).
-
-`--currentTime T` sets the time of the decision. `T` is milliseconds after the epoch as a
-whole number (the form of oref0's `examples/example.sh`) or a date of the form `YYYY-MM-DD`,
-optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`, `±HH:MM` or `±HHMM`), and for these
-`aid-lean` uses the same time as oref0. Limits ([docs/DESIGN.md](docs/DESIGN.md), "Time"):
-- For any other value `aid-lean` stops with an error. oref0 reads some of them as a time
-  (a number with a fraction, a year with a sign and six digits, a date text such as
-  `Sat Jun 02 2018`) and most of them as an invalid date. With an invalid date, its check
-  for old glucose data never fires, and it decides as if the data were fresh.
-- The date reader does not check ranges. It accepts some dates that JavaScript rejects, such
-  as month 13, hour 25 or a one-digit month, and `aid-lean` then decides with a time where
-  oref0 has an invalid date.
-- Outside `TZ=UTC` the time-zone name in the `reason` text differs from oref0's.
 
 ## The corrected version (`--fixed`)
 
