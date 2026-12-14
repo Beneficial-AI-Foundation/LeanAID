@@ -2,6 +2,7 @@
 # Regression tests for `aid-lean determine-basal --currentTime T` (App/Main.lean,
 # `currentTimeOf`). Runs oref0's example input files with one value of T per case.
 #   same:  aid-lean prints the same JSON as oref0-determine-basal with the same T.
+#   sameage: the age of the glucose reading in the text is the same as oref0's (needs oref0).
 #   clock: both use the system clock (T is empty or 0); the texts name the current year.
 #   error: aid-lean prints nothing and exits 1. oref0 reads most of these values as an
 #          invalid date and then skips its check for old glucose data.
@@ -40,6 +41,12 @@ same() {
     [ "$got" = "$iso" ] || bad "$1" "output differs from the ISO form"
   fi
 }
+age() { grep -o 'read -\{0,1\}[0-9.]*m ago'; }
+sameage() {
+  [ $have_oref0 -eq 1 ] || return 0
+  n=$((n+1)); local a b; a=$(lean "$1" | age); b=$(oref0 "$1" | age)
+  [ -n "$a" ] && [ "$a" = "$b" ] || bad "$1" "TZ=$TZ: glucose age \"$a\", oref0 \"$b\""
+}
 clock() {
   n=$((n+1)); local got; got=$(lean "$1"); local rc=$?
   [ $rc -eq 0 ] || { bad "$1" "exit $rc, expected 0"; return; }
@@ -65,6 +72,17 @@ same 8640000000000000                # the end of JavaScript's date range
 # The decision is the one of the example, so the texts hold no zone name.
 TZ=Europe/Paris same 2018-06-02T09:25:00
 TZ=Europe/Paris same '2018-06-02 09:25'
+# Around a daylight-saving change the texts hold zone names, which differ from oref0's
+# outside UTC, so these cases compare the age of the glucose reading only.
+TZ=Europe/Paris sameage 2018-03-25T02:30:00   # clocks set forward: this hour is skipped
+TZ=Europe/Paris sameage 2018-03-25T01:59:59
+TZ=Europe/Paris sameage 2018-03-25T03:00:00
+TZ=Europe/Paris sameage 2018-10-28T02:30:00   # clocks set back: this hour occurs twice
+TZ=Europe/Paris sameage 2018-10-28T01:59:59
+TZ=Europe/Paris sameage 2018-10-28T03:00:00
+TZ=America/New_York sameage 2018-03-11T02:30:00
+TZ=America/New_York sameage 2018-11-04T01:30:00
+TZ=Australia/Lord_Howe sameage 2018-10-07T02:15:00   # a change of 30 minutes
 clock 0
 clock ''
 error 8640000000000001               # 1 ms beyond the range
@@ -74,6 +92,8 @@ error 01527924300000                 # leading zero: a string for yargs
 error +1527924300000
 error ' 1527924300000'
 error garbage
+error +002018-06-02T07:25:00Z         # oref0 reads these two as dates: not supported
+error 2018-06-02T07:25:00z
 error 1527924300000.7                # oref0 reads these three as numbers: not supported
 error 1.5279243e12
 error 0x163BF6B2CE0

@@ -98,20 +98,24 @@ these forms (`currentTimeOf` in `App/Main.lean`, compared with oref0 by
 `scripts/current-time-test.sh`):
 - a decimal whole number without a leading zero is milliseconds after the epoch, up to
   ±8.64·10¹⁵ (the form of oref0's `examples/example.sh`);
-- an ISO 8601 date, and a date without a zone is local time with the offset of that date;
+- a date of the form `YYYY-MM-DD`, optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`,
+  `±HH:MM` or `±HHMM`). A date and time without a zone is local time, and the instant is
+  the one ECMAScript picks (`localToUtc`): the offset in force at that date, the earlier
+  instant when the clocks are set back, and the offset from before the change for the hour
+  that is skipped when the clocks are set forward;
 - an empty value and `0` mean "not given", and the system clock is used, as in oref0.
 
 For any other value `aid-lean` prints an error and exits 1. oref0 does not: it reads most
 such values as an invalid date, its check for old glucose data then never fires, and it
 decides as if the data were fresh. oref0 also accepts numbers with a fraction, an exponent or
-a `0x` prefix, and date texts such as `Sat Jun 02 2018 07:25:00 GMT+0000`. `aid-lean`
-refuses those too.
+a `0x` prefix, years with a sign and six digits (`+002018-06-02T07:25:00Z`), a lower-case
+`z`, and date texts such as `Sat Jun 02 2018 07:25:00 GMT+0000`. `aid-lean` refuses those
+too.
 
 Not the same as oref0, and not refused: `dateParse` (`App/Json.lean`) does not check ranges,
 so it gives a time for some dates that JavaScript makes invalid (month 13, hour 25, a
 one-digit month, the offset `+02`). The JSON readers use the same function for the dates in
-the input files. Within an hour of a daylight-saving change, a date without a zone can be
-read with the offset of the other side of the change.
+the input files.
 
 ## Transcription structure
 

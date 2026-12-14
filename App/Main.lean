@@ -89,7 +89,8 @@ partial def parseOpts (args : List String) (o : Opts := {}) : Except String Opts
       parseOpts rest { o with positional := o.positional.push a }
 
 /-- The value of `--currentTime` as `oref0-determine-basal` reads it, for the forms
-    supported here. `tz` is the local offset in minutes, for a date without a zone.
+    supported here. `tz` is the offset in minutes used for a date and time without a zone
+    (`determineBasalCmd` finds the right offset with `localToUtc`).
     - `some (some ms)`: the time, in milliseconds after the epoch.
     - `some none`: oref0 uses the system clock. An empty value and the number 0 are
       falsy in JavaScript, so oref0 reads them as "not given".
@@ -115,6 +116,23 @@ def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
       else some (some (if cs.head? == some '-' then -(n : Int) else (n : Int)))
   else (dateParse t tz).map some
 
+/-- The instant of a local date and time, as ECMAScript picks it. `l` holds the fields of
+    the local time, read as if they were UTC. The offset used must be the one in force at
+    the result. When the clocks are set back, two instants qualify and the earlier one is
+    taken. When the clocks are set forward, none qualifies for the skipped hour and the
+    offset from before the change is used. Assumes at most one change within a day of `l`. -/
+def localToUtc (l : Int) : IO Int := do
+  let day : Int := 86400000
+  let (a, _) ← localZone (l - day)
+  let (b, _) ← localZone (l + day)
+  let ua := l - a * 60000
+  let ub := l - b * 60000
+  let (oa, _) ← localZone ua
+  let (ob, _) ← localZone ub
+  let va := oa == a
+  let vb := ob == b
+  pure (if va && vb then min ua ub else if vb && !va then ub else ua)
+
 def determineBasalCmd (args : List String) : IO UInt32 := do
   let o ← match parseOpts args with
     | .ok o => pure o
@@ -126,18 +144,12 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
   let mealFile := o.meal <|> o.positional[5]?
   -- the clock
   let wallNow : Int := (← Std.Time.Timestamp.now).toMillisecondsSinceUnixEpoch.val
-  let (tz0, _) ← localZone wallNow
   let now : Int ← match o.currentTime with
-    | some t => match currentTimeOf t tz0 with
-      | some (some ms) =>
-        -- A date without a zone is local time. JavaScript uses the offset in force at that
-        -- date, not today's, so read the value again with the offset at the first result.
-        let (tz1, _) ← localZone ms
-        match currentTimeOf t tz1 with
-        | some (some ms1) => pure ms1
-        | _ => pure ms
-      | some none => pure wallNow
-      | none =>
+    | some t => match currentTimeOf t 0, currentTimeOf t 1 with
+      -- the same result with two offsets: the value does not depend on the local zone
+      | some (some l), some (some l1) => if l == l1 then pure l else localToUtc l
+      | some none, _ => pure wallNow
+      | _, _ =>
         IO.eprintln s!"aid-lean: could not read --currentTime \"{t}\": give milliseconds after the epoch as a whole number, or an ISO 8601 date"
         return 1
     | none => pure wallNow

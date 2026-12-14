@@ -137,16 +137,17 @@ first two). Without it, `aid-lean` decides as oref0 does, findings included, exc
 wrongly typed values (D4).
 
 `--currentTime T` sets the time of the decision. `T` is milliseconds after the epoch as a
-whole number (the form of oref0's `examples/example.sh`) or an ISO 8601 date, and for these
+whole number (the form of oref0's `examples/example.sh`) or a date of the form `YYYY-MM-DD`,
+optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`, `±HH:MM` or `±HHMM`), and for these
 `aid-lean` uses the same time as oref0. Limits ([docs/DESIGN.md](docs/DESIGN.md), "Time"):
-- For any other value `aid-lean` stops with an error. oref0 does not: it reads most such
-  values as an invalid date, its check for old glucose data then never fires, and it decides
+- For any other value `aid-lean` stops with an error. oref0 reads some of them as a time
+  (a number with a fraction, a year with a sign and six digits, a date text such as
+  `Sat Jun 02 2018`) and most of them as an invalid date. With an invalid date, its check for old glucose data then never fires, and it decides
   as if the data were fresh.
 - The date reader does not check ranges. It accepts some dates that JavaScript rejects, such
   as month 13, hour 25 or a one-digit month, and `aid-lean` then decides with a time where
   oref0 has an invalid date.
-- Outside `TZ=UTC` the time-zone name in the `reason` text differs from oref0's, and a date
-  without a zone can be read one hour wrong within an hour of a daylight-saving change.
+- Outside `TZ=UTC` the time-zone name in the `reason` text differs from oref0's.
 
 ## The corrected version (`--fixed`)
 
