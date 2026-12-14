@@ -113,7 +113,7 @@ def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
   if cs.isEmpty then some none
   else match digits ds with
     | some n =>
-      if ds.length > 1 && ds.head? == some '0' then none
+      if cs.length > 1 && cs.head? == some '0' then none
       else if n == 0 then some none
       else some (some (if cs.head? == some '-' then -(n : Int) else (n : Int)))
     | none => (dateParse t tz).map some
