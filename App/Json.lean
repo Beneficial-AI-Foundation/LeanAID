@@ -15,8 +15,14 @@ namespace App
 
 open Lean LeanAID
 
+/-- A JSON number as `JSON.parse` reads it: the nearest double. Lean's JSON parser accepts
+    any negative exponent, and computing `10 ^ exponent` for one like `4e-20000000000` would
+    panic (issue #11). A value below `10 ^ -400` is far under half the smallest positive
+    double (about `2.5e-324`), so it rounds to 0 without computing the power. -/
 def numOf : Json → Option JsNum
-  | .num n => some (.fin (Binary64.rd ((n.mantissa : Rat) / ((10 : Rat) ^ n.exponent))))  -- JSON.parse: nearest double
+  | .num n =>
+    if n.exponent > (toString n.mantissa.natAbs).length + 400 then some (.fin 0)
+    else some (.fin (Binary64.rd ((n.mantissa : Rat) / ((10 : Rat) ^ n.exponent))))
   | _ => none
 
 def field (j : Json) (k : String) : Option Json :=

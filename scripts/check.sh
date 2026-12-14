@@ -3,11 +3,11 @@
 #   * `sorry` appears in any Lean source;
 #   * the core (LeanAID/Core) or the corrected version (LeanAID/Fixed) uses `partial`,
 #     `unsafe`, `@[extern]`, `implemented_by`, `native_decide`, `Float`, or imports Mathlib;
-#   * any module outside LeanAID/Conformance uses `native_decide`;
+#   * any module outside LeanAID/Conformance uses `native_decide` or `decide +native`;
 #   * any Lean source declares a new `axiom`;
 #   * the binary shell or core imports Mathlib;
-#   * a headline theorem depends on an axiom other than
-#     propext, Classical.choice, Quot.sound;
+#   * a headline theorem, or any theorem in LeanAID/Proofs, LeanAID/Fixed or LeanAID/Time,
+#     depends on an axiom other than propext, Classical.choice, Quot.sound;
 #   * a reproduction of F-04, F-11 or F-12 against vendor/oref0 does not give PRESENT;
 #   * a targeted differential case (scripts/difftest/targeted.jsonl, iob-targeted.jsonl)
 #     differs between oref0 and the built aid-lean;
@@ -43,6 +43,7 @@ check() { # $1 = description, $2 = regex, rest = files
 check "sorry"            '\bsorry\b'                 $lean_files
 check "axiom"            '^\s*(private\s+|protected\s+)?axiom\b' $lean_files
 check "native_decide"    '\bnative_decide\b'         $nonconf_files
+check "decide +native"   '\bdecide\s*\+\s*native\b|\bnative\s*:=\s*true\b' $nonconf_files
 check "partial"          '\bpartial\b'               $core_files $fixed_files
 check "unsafe"           '\bunsafe\b'                $core_files $fixed_files
 check "extern"           '@\[\s*extern'              $core_files $fixed_files
@@ -77,6 +78,37 @@ if [ -s scripts/headline.txt ]; then
   n=$(grep -cvE '^\s*(#|$)' scripts/headline.txt)
   echo "check.sh: $n headline theorems use only propext, Classical.choice, Quot.sound"
 fi
+# Axioms of every theorem in the proof modules (LeanAID/Proofs, LeanAID/Fixed, LeanAID/Time),
+# lemmas and generated equation lemmas included. LeanAID/Conformance is left out: its checks
+# use native_decide on purpose (docs/DESIGN.md).
+tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/leanaid-axioms.XXXXXX") || { echo "check.sh: mktemp failed"; exit 1; }
+cat > "$tmpdir/all.lean" <<'LEAN'
+import LeanAID
+import Lean
+open Lean in
+run_meta do
+  let env ← getEnv
+  let ok : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+  let mut n : Nat := 0
+  let mut bad : Array (Name × Array Name) := #[]
+  for (c, info) in env.constants.toList do
+    let .thmInfo _ := info | continue
+    if c.isInternal then continue
+    let some idx := env.getModuleIdxFor? c | continue
+    let m := env.header.moduleNames[idx.toNat]!
+    unless (`LeanAID.Proofs).isPrefixOf m || (`LeanAID.Fixed).isPrefixOf m ||
+      (`LeanAID.Time).isPrefixOf m do continue
+    n := n + 1
+    let extra := (← collectAxioms c).filter (fun a => !ok.contains a)
+    unless extra.isEmpty do bad := bad.push (c, extra)
+  unless bad.isEmpty do
+    throwError m!"theorems with other axioms: {bad.toList.take 20}"
+  logInfo m!"check.sh: all {n} theorems in LeanAID/Proofs, LeanAID/Fixed and LeanAID/Time use only propext, Classical.choice, Quot.sound"
+LEAN
+out=$(lake env lean "$tmpdir/all.lean" 2>&1); rc=$?
+rm -rf "$tmpdir"
+echo "$out"
+if [ $rc -ne 0 ]; then echo "check.sh: axiom audit of all proof modules failed"; exit 1; fi
 # Reproductions of F-04, F-11, F-12 against the pinned oref0 (no network, < 1 s).
 if [ -d vendor/oref0/lib ]; then
   out=$(node scripts/findings/run.js vendor/oref0/lib); rc=$?

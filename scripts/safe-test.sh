@@ -28,6 +28,9 @@ save('p_nodia.json', {x: y for x, y in p.items() if x != 'dia'})
 save('p_null.json', {**p, 'maxSMBBasalMinutes': None})
 save('m_nocarbtime.json', {**{x: y for x, y in m.items() if x != 'lastCarbTime'}, 'carbs': 20})
 open(os.path.join(d, 'm_broken.json'), 'w').write('{oops')
+# issue #11: a huge negative exponent used to panic aid-lean; the value rounds to 0, as in
+# JSON.parse, and --safe then refuses the profile (sens 0 is outside the valid domain)
+open(os.path.join(d, 'p_tinyexp.json'), 'w').write(json.dumps({**p, 'sens': 12345}).replace('12345', '4e-20000000000'))
 EOF
 
 fail=0
@@ -48,6 +51,7 @@ run 2 "null value (D4)"                     "${base[@]}" glucose.json p_null.jso
 run 2 "carbs without lastCarbTime (F-06)"   "${base[@]}" glucose.json profile.json --meal m_nocarbtime.json
 run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
 run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
+run 2 "sens 4e-20000000000, no panic (#11)" "${base[@]}" glucose.json p_tinyexp.json
 
 # --currentTime (docs/DESIGN.md, "Time"): epoch milliseconds, as oref0's examples/example.sh
 # passes it, must decide exactly as the same time given as an ISO date; an unreadable time
@@ -61,5 +65,5 @@ if [ "$got" -ne 1 ]; then echo "safe-test: FAIL unreadable --currentTime: exit $
 ct 8640000000000001 >/dev/null; got=$?
 if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime beyond JavaScript's range: exit $got, expected 1"; fail=1; fi
 
-[ $fail -eq 0 ] && echo "safe-test: 13/13 cases as expected"
+[ $fail -eq 0 ] && echo "safe-test: 14/14 cases as expected"
 exit $fail

@@ -48,9 +48,10 @@ This repository contains:
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
 4. **Machine-checked proofs** about the decisions of the Lean translation: 362 theorems and
-   lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom` and
-   `native_decide` in every proof file and prints the axioms of the 114 headline theorems
-   (only Lean's three standard ones). For input that passes our validity checks they include
+   lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom`,
+   `native_decide` and `decide +native` in every proof file, checks that every theorem in
+   `LeanAID/Proofs`, `LeanAID/Fixed` and `LeanAID/Time` uses only Lean's three standard
+   axioms, and prints the axioms of the 114 headline theorems. For input that passes our validity checks they include
    rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
    number stays within the maximum rate, up to half a pump step from rounding; when glucose is
    below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero
