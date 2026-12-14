@@ -83,6 +83,8 @@ TZ=Europe/Paris sameage 2018-10-28T03:00:00
 TZ=America/New_York sameage 2018-03-11T02:30:00
 TZ=America/New_York sameage 2018-11-04T01:30:00
 TZ=Australia/Lord_Howe sameage 2018-10-07T02:15:00   # a change of 30 minutes
+TZ=Africa/Monrovia sameage 1970-01-01T00:00:00       # an offset of -0:44:30
+TZ=Europe/Paris sameage 1900-06-01T12:00:00          # local mean time, +0:09:21
 clock 0
 clock ''
 error 8640000000000001               # 1 ms beyond the range

@@ -116,6 +116,15 @@ def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
       else some (some (if cs.head? == some '-' then -(n : Int) else (n : Int)))
   else (dateParse t tz).map some
 
+/-- UTC offset of the local zone at an instant, in seconds. Some zones had offsets that
+    are not whole minutes (Africa/Monrovia before 1972, local mean time before about 1900). -/
+def localOffsetSec (ms : Int) : IO Int := do
+  try
+    let rules ← Std.Time.Database.defaultGetLocalZoneRules
+    let ts := Std.Time.Timestamp.ofMillisecondsSinceUnixEpoch (.ofInt ms)
+    pure (rules.findLocalTimeTypeForTimestamp ts).getTimeZone.offset.second.val
+  catch _ => pure 0
+
 /-- The instant of a local date and time, as ECMAScript picks it. `l` holds the fields of
     the local time, read as if they were UTC. The offset used must be the one in force at
     the result. When the clocks are set back, two instants qualify and the earlier one is
@@ -123,14 +132,12 @@ def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
     offset from before the change is used. Assumes at most one change within a day of `l`. -/
 def localToUtc (l : Int) : IO Int := do
   let day : Int := 86400000
-  let (a, _) ← localZone (l - day)
-  let (b, _) ← localZone (l + day)
-  let ua := l - a * 60000
-  let ub := l - b * 60000
-  let (oa, _) ← localZone ua
-  let (ob, _) ← localZone ub
-  let va := oa == a
-  let vb := ob == b
+  let a ← localOffsetSec (l - day)
+  let b ← localOffsetSec (l + day)
+  let ua := l - a * 1000
+  let ub := l - b * 1000
+  let va := (← localOffsetSec ua) == a
+  let vb := (← localOffsetSec ub) == b
   pure (if va && vb then min ua ub else if vb && !va then ub else ua)
 
 def determineBasalCmd (args : List String) : IO UInt32 := do
