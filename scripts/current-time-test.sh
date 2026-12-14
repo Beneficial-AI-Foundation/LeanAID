@@ -101,6 +101,8 @@ error ' 1527924300000'
 error garbage
 error +002018-06-02T07:25:00Z         # oref0 reads these two as dates: not supported
 error 2018-06-02T07:25:00z
+error 2018-06-02T07:25:00.000z            # was read as local time (Copilot, PR 15)
+error 2018-06-02T07:25:00.0x0Z
 error 1527924300000.7                # oref0 reads these three as numbers: not supported
 error 1.5279243e12
 error 0x163BF6B2CE0

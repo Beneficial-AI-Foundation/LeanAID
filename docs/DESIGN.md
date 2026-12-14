@@ -98,7 +98,7 @@ error (exit 1), where oref0 carries on with an invalid date. `aid-lean` never fa
 the clock when `--currentTime` is given, except for an empty value and `0` (below).
 
 The details (`currentTimeOf` and `localToUtc` in `App/Main.lean`; `scripts/current-time-test.sh`
-compares 36 values with `oref0-determine-basal`):
+compares 38 values with `oref0-determine-basal`):
 - A whole number is read as a number only without a leading zero, a `+` sign or a space.
   With one of these, oref0 gets a string, and `new Date` reads it as a date text: an
   invalid date for a long number (`01527924300000`), a year for a short one (`00` is the

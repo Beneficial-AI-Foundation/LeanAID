@@ -74,6 +74,9 @@ def dateParse (s : String) (localOffsetMin : Int) : Option Int := do
     | [a, b] => do pure ((← digits a), (← digits b), 0)
     | [a, b, c] => do pure ((← digits a), (← digits b), (← digits c))
     | _ => none
+  -- a fraction, if present, is one or more digits: anything else (`.000z`, `.0x0`) is not
+  -- an ISO date, and must not be read as a local time without a zone
+  if timePart.contains '.' && (frac.isEmpty || !frac.all Char.isDigit) then none
   let ms : Nat := match digits (frac.take 3) with
     | some v => v * 10 ^ (3 - min 3 (frac.take 3).length)
     | none => 0
