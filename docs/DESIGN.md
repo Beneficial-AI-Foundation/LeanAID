@@ -95,13 +95,15 @@ time-zone offset and name that JavaScript would use for `getMinutes()` and
 reads it with `new Date(x)`: a whole number is epoch milliseconds, anything else an ISO date.
 One difference: a time that cannot be read, or lies outside JavaScript's date range, is an
 error (exit 1), where oref0 carries on with an invalid date. `aid-lean` never falls back to
-the clock when `--currentTime` is given.
+the clock when `--currentTime` is given, except for an empty value and `0` (below).
 
 The details (`currentTimeOf` and `localToUtc` in `App/Main.lean`; `scripts/current-time-test.sh`
-compares 34 values with `oref0-determine-basal`):
+compares 36 values with `oref0-determine-basal`):
 - A whole number is read as a number only without a leading zero, a `+` sign or a space.
-  With one of these, oref0 gets a string and then an invalid date, and `aid-lean` gives the
-  error.
+  With one of these, oref0 gets a string, and `new Date` reads it as a date text: an
+  invalid date for a long number (`01527924300000`), a year for a short one (`00` is the
+  year 2000, `+2018` and ` 2018` are 1 January 2018, local time). `aid-lean` gives the error
+  for all of them.
 - An empty value and `0` are "not given" for oref0 (both are falsy in JavaScript), and the
   system clock is used. `aid-lean` does the same.
 - The date form is `YYYY-MM-DD`, optionally with `THH:MM[:SS[.sss]]` and a zone (`Z`,

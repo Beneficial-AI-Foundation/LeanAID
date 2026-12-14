@@ -101,9 +101,10 @@ partial def parseOpts (args : List String) (o : Opts := {}) : Except String Opts
     - `none`: not supported.
 
     A decimal whole number without a leading zero is a number for yargs. With a leading
-    zero, a `+` sign or a space, yargs passes a string and `new Date` makes it an invalid
-    date (`00` is the year 2000). Numbers with a fraction, an exponent or a `0x` prefix are
-    numbers for oref0 and are not supported here. -/
+    zero, a `+` sign or a space, yargs passes a string, and `new Date` reads it as a date
+    text: an invalid date for a long number, a year for a short one (`00` is the year 2000).
+    Those values are not supported here, and neither are numbers with a fraction, an
+    exponent or a `0x` prefix, which are numbers for oref0. -/
 def currentTimeOf (t : String) (tz : Int) : Option (Option Int) :=
   let cs := t.toList
   let ds := match cs with

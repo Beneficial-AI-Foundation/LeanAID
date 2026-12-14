@@ -5,7 +5,7 @@
 #   sameage: the age of the glucose reading in the text is the same as oref0's (needs oref0).
 #   clock: both use the system clock (T is empty or 0); the texts name the current year.
 #   error: aid-lean prints nothing and exits 1. oref0 reads most of these values as an
-#          invalid date and then skips its check for old glucose data.
+#          invalid date and then skips its check for old glucose data, and some as a time.
 # Times before 1 March of the year 0 are left out of the `same` cases: the clock is read
 # correctly, but the date text that LeanAID.DateFmt prints for them differs from JavaScript's.
 # Without node or oref0's dependencies, the `same` cases compare with the ISO form only.
@@ -91,6 +91,8 @@ error 8640000000000001               # 1 ms beyond the range
 error -8640000000000001
 error 99999999999999999999
 error 01527924300000                 # leading zero: a string for yargs
+error 00                             # oref0: the year 2000
+error +2018                          # oref0: 1 January 2018
 error +1527924300000
 error ' 1527924300000'
 error garbage
