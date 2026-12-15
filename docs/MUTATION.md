@@ -20,6 +20,21 @@ removing the `autosens_max` cap on the temp-target ratio already broke earlier l
 M10 (lower the hypo threshold), a specification gap in the table, now breaks
 `thresholdOf_fin` (`low_glucose_suspend_54` writes the threshold out; checked by hand the same day).
 
+Checked by hand on 2026-12-15 for the theorems added after the spec review of 2026-12-10,
+with the mutants that review reported surviving. Each mutant breaks an older helper lemma
+first (`Hypo.lean:165`, `Smb.lean:163`), so Lean does not reach the new theorems; instead each
+mutant was run on a valid input, and the result violates the new theorem's statement:
+- MU5, `suggestedRate ≥ʲ ctRate * 0.8` → `* 0.2` (keep a temp up to 5× the request): with
+  `maxSafeBasal` 1 U/h, glucose 75 rising 6, a 4 U/h temp with 25 minutes left is kept ("25m
+  left and 4 ~ req 1U/hr: no temp required", the in-range branch, not the high-BG keep).
+  `kept_temp_bound` allows at most about 1.3 U/h there. Unmutated, the temp is replaced by 1 U/h.
+- MU10, microbolus × 0.999: on the test profile at glucose 250 rising 10 with SMB enabled, the
+  microbolus is 0.4995 U, not a whole number of 0.1 U increments (`microbolus_increment`).
+  Unmutated it is 0.5 U.
+- M05 (row below) relaxes the other side of the 20 % window: it keeps temps down to a third of
+  the request. No upper bound on a kept temp can catch it, and `kept_temp_bound` does not; on
+  the inputs above it changes nothing.
+
 Columns: **safety theorem broke**: the proof of a headline theorem (`scripts/headline.txt`)
 or of a general theorem lifted from oref0's tests (`Proofs/Lifted.lean`) failed.
 **Only lemmas broke**: proofs of supporting lemmas failed. Lean then does not build the

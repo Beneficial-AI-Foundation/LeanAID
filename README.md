@@ -47,11 +47,11 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs** about the decisions of the Lean translation: 386 theorems and
+4. **Machine-checked proofs** about the decisions of the Lean translation: 387 theorems and
    lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom`,
    `native_decide` and `decide +native` in every proof file, checks that every theorem in
    `LeanAID/Proofs`, `LeanAID/Fixed` and `LeanAID/Time` uses only Lean's three standard
-   axioms, and prints the axioms of the 118 headline theorems. For input that passes our validity checks they include
+   axioms, and prints the axioms of the 119 headline theorems. For input that passes our validity checks they include
    rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
    number stays within the maximum rate, up to half a pump step from rounding; when glucose is
    below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero

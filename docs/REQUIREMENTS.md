@@ -191,10 +191,12 @@ which oref0 skips the suspend; for those cases R9 is not proved. The duration an
 is below oref0's *adjusted* `min_bg`, any issued rate is at most the (sensitivity-adjusted)
 basal. The adjusted `min_bg` is the profile's, changed by a temp target, lowered by autosens
 when `resistance_lowers_target` is on, and raised for noisy CGM data. Between the adjusted and
-the profile `min_bg`, oref0 can issue more: with `min_bg` 110, `resistance_lowers_target` on
-and an autosens ratio of 1.2 (test profile, BG 100 rising 1 mg/dL per 5 minutes, IOB 0),
-`eventualBG` 106 is below 110 but not below the adjusted 102, and oref0 sets 1.35 U/h, above
-the adjusted basal of 1.08 U/h (checked under Node). *Sources:* HA2010 1.1. *Status:* **proved** for finite rates,
+the profile `min_bg`, oref0 can issue more (`r10_profile_min_bg_cex`, kernel-checked, and the
+same under Node): with `min_bg` = `max_bg` = 110, `resistance_lowers_target` on and an autosens
+ratio of 1.2 (test profile, BG 90 rising 3 mg/dL per 5 minutes, IOB 0), `eventualBG` 108 is
+below 110 but not below the adjusted 102, and oref0 sets 1.45 U/h, above the adjusted basal of
+1.1 U/h. (An earlier version of this text gave BG 100 rising 1 with 1.35 U/h; on that input
+oref0 sets the adjusted basal, 1.1 U/h, so it was not a counterexample.) *Sources:* HA2010 1.1. *Status:* **proved** for finite rates,
 when the prelude succeeds (`low_eventual_rate_le_basal`, stated on the adjusted `min_bg`).
 
 **R11 – IOB at or above max_iob.** For valid input whose CGM data, targets, IOB and pump

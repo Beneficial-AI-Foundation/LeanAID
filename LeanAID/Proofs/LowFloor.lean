@@ -237,6 +237,22 @@ def lowInput (p : Profile) (bg d r : JsNum) (noise : Option JsNum := none) : DBI
     profile := some p, autosens_data := some { ratio := some r }, meal_data := some {},
     clock := { now := 1795003200000 } }
 
+/-- **R10 is stated on the adjusted `min_bg`, and must be.** With `min_bg` = `max_bg` = 110,
+    `resistance_lowers_target` and an autosens ratio of 1.2, oref0 lowers `min_bg` to 102 and
+    scales the basal to 1.1 U/h. At glucose 90 rising 3 mg/dL per 5 minutes (valid input),
+    `eventualBG` is 108: below the profile's `min_bg` but not below the adjusted one, and
+    oref0 sets a rate above 1.4 U/h (1.45), above the adjusted basal. So
+    `low_eventual_rate_le_basal` cannot be stated on the profile's `min_bg`. (Same under Node.) -/
+theorem r10_profile_min_bg_cex :
+    let inp := lowInput { reviewProfile with max_bg := some 110, resistance_lowers_target := some true } 90 3 1.2
+    validInputB inp = true ∧
+      (match dbPrelude inp with
+        | .ok pre => (dbPredict inp pre).eventualBG' == .fin 108 && pre.min_bg == .fin 102 &&
+            (match pre.basal with | .fin b => decide (b < 12 / 10) | .nan => false)
+        | .error _ => false) = true ∧
+      (match (determineBasal inp).rate with | some (.fin r) => decide ((14 : Rat) / 10 < r) | _ => false) = true := by
+  decide +kernel
+
 /-- **F-28 (low `min_bg`).** oref0 does not bound `min_bg`. With `min_bg` = `max_bg` = 30
     (threshold 35), glucose 45 mg/dL and flat, the input is valid (`validInputB`), and oref0
     issues 1.65 U/h (stated as above 1.6) for 30 minutes, above the scheduled 0.9 U/h. -/
