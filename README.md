@@ -100,7 +100,9 @@ Project page: <https://beneficial-ai-foundation.github.io/LeanAID/>
 Prerequisites: [elan](https://github.com/leanprover/elan) (the Lean version is in
 `lean-toolchain`). Supported platforms: Linux and macOS. On Windows, `lake build` and
 `aid-lean` work, but `lake test` and the scripts need bash and python3 on PATH (Git Bash
-or WSL), and only `TZ=UTC` is honoured: any other zone comes from Windows' own setting.
+or WSL), and only `TZ=UTC` is honoured: any other zone comes from Windows' own setting,
+so `scripts/current-time-test.sh` skips its 13 cases in other zones there. No one has run
+`lake test` on Windows since these changes.
 
 ```bash
 lake build                         # the translation, all proofs, the conformance checks

@@ -58,6 +58,15 @@ clock() {
     case "$(oref0 "$1")" in *"If current system time"*" $(date +%Y) "*) ;; *) bad "$1" "oref0 does not use the system clock";; esac
   fi
 }
+# On Windows aid-lean honours TZ=UTC only; any other zone comes from Windows' own setting
+# (README, "Build and check"), so the cases with another TZ are skipped there.
+windows=0
+case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*) windows=1;; esac
+[ "${OS:-}" = Windows_NT ] && windows=1
+zoned() { # zoned ZONE CHECK T: run CHECK with TZ=ZONE, or skip it on Windows
+  if [ $windows -eq 1 ]; then echo "current-time-test: SKIP TZ=$1 --currentTime \"$3\": Windows ignores TZ other than UTC"; return; fi
+  local z=$1; shift; TZ=$z "$@"
+}
 error() {
   n=$((n+1)); local got; got=$(lean "$1"); local rc=$?
   [ $rc -eq 1 ] || bad "$1" "exit $rc, expected 1"
@@ -73,21 +82,21 @@ same -1000
 same 8640000000000000                # the end of JavaScript's date range
 # No zone: local time with the offset of that date (summer time), not today's offset.
 # The decision is the one of the example, so the texts hold no zone name.
-TZ=Europe/Paris same 2018-06-02T09:25:00
-TZ=Europe/Paris same '2018-06-02 09:25'
+zoned Europe/Paris same 2018-06-02T09:25:00
+zoned Europe/Paris same '2018-06-02 09:25'
 # Around a daylight-saving change the texts hold zone names, which differ from oref0's
 # outside UTC, so these cases compare the age of the glucose reading only.
-TZ=Europe/Paris sameage 2018-03-25T02:30:00   # clocks set forward: this hour is skipped
-TZ=Europe/Paris sameage 2018-03-25T01:59:59
-TZ=Europe/Paris sameage 2018-03-25T03:00:00
-TZ=Europe/Paris sameage 2018-10-28T02:30:00   # clocks set back: this hour occurs twice
-TZ=Europe/Paris sameage 2018-10-28T01:59:59
-TZ=Europe/Paris sameage 2018-10-28T03:00:00
-TZ=America/New_York sameage 2018-03-11T02:30:00
-TZ=America/New_York sameage 2018-11-04T01:30:00
-TZ=Australia/Lord_Howe sameage 2018-10-07T02:15:00   # a change of 30 minutes
-TZ=Africa/Monrovia sameage 1970-01-01T00:00:00       # an offset of -0:44:30
-TZ=Europe/Paris sameage 1900-06-01T12:00:00          # local mean time, +0:09:21
+zoned Europe/Paris sameage 2018-03-25T02:30:00   # clocks set forward: this hour is skipped
+zoned Europe/Paris sameage 2018-03-25T01:59:59
+zoned Europe/Paris sameage 2018-03-25T03:00:00
+zoned Europe/Paris sameage 2018-10-28T02:30:00   # clocks set back: this hour occurs twice
+zoned Europe/Paris sameage 2018-10-28T01:59:59
+zoned Europe/Paris sameage 2018-10-28T03:00:00
+zoned America/New_York sameage 2018-03-11T02:30:00
+zoned America/New_York sameage 2018-11-04T01:30:00
+zoned Australia/Lord_Howe sameage 2018-10-07T02:15:00   # a change of 30 minutes
+zoned Africa/Monrovia sameage 1970-01-01T00:00:00       # an offset of -0:44:30
+zoned Europe/Paris sameage 1900-06-01T12:00:00          # local mean time, +0:09:21
 clock 0
 clock ''
 error 8640000000000001               # 1 ms beyond the range
