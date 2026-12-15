@@ -307,7 +307,9 @@ error of the `exp` approximation, D5). Original plan: (bilinear curve: M5/M6; ex
 M8 with the proved bound on the `exp` approximation).
 
 **R18 – IOB agrees with its specification.** Computed IOB equals the sum of the per-dose
-contributions of the curve in use; each contribution equals the dose at delivery and is 0
+contributions of the curve in use, rounded once to 0.001 U after summing (as oref0 does), so
+it is not the sum of the doses' separately rounded IOBs: ten 1 U boluses 177 minutes old on
+the 3 h bilinear curve report −0.002 U together while each alone reports 0 (checked on oref0); each contribution equals the dose at delivery and is 0
 once DIA has elapsed. Contributions are non-negative only for the exponential curves: the
 bilinear curve dips below 0 (F-10, `bilinear_negative`). *Sources:* HA2010 3.1.3. *Status:* to prove
 (stretch, M8).

@@ -22,15 +22,16 @@ This repository contains:
    (`determine-basal`), the temp-basal cap and rounding, insulin on board, the basal schedule,
    the glucose status and the meal history. That is the part of oref0 that decides each dose:
    10 of the 31 files of its algorithm library (`lib/`), 2,483 of 5,595 lines of JavaScript
-   (44%), translated into 3,199 lines of Lean (`docs/numbers.json`, `linesOfLean.core`). Arithmetic follows JavaScript: every
+   (44%), translated into 3,202 lines of Lean (`docs/numbers.json`, `linesOfLean.core`). Arithmetic follows JavaScript: every
    operation is computed on rationals and rounded to the nearest IEEE-754 double, with
    JavaScript's NaN behaviour. Three edge cases differ: division by zero gives NaN instead of
    ±Infinity, overflow beyond about 1.8·10³⁰⁸ and `-0` are not modelled
    ([docs/DESIGN.md](docs/DESIGN.md), D1-D3). The core uses no `Float`.
 2. **A native executable, `aid-lean`**, compiled from the same Lean code through Lean's C
    backend. `aid-lean determine-basal` takes the same input files (oref0's
-   `--missing-auto-sens-ok` and `--missing-meal-ok` options are not supported) and prints the same JSON as
-   `oref0-determine-basal`, so the two can be run side by side. Values of an unexpected JSON
+   `--missing-auto-sens-ok` and `--missing-meal-ok` options are not supported) and prints JSON in the same format as
+   `oref0-determine-basal`, so the two can be run side by side. The output was identical on
+   every tested case (item 3), but it is not identical on all inputs. Values of an unexpected JSON
    type, such as `null` or a number written as a string, are read as missing, unlike in
    JavaScript, so on those inputs the two can differ ([docs/DESIGN.md](docs/DESIGN.md), D4).
    Division by zero (D1) is reached by one valid input found so far, a meal dated two hours
@@ -143,7 +144,8 @@ from, has no date, a missing maximum-basal setting,
 carbs without a meal time, a profile without a numeric `dia` (F-31), an `--auto-sens` or
 `--meal` file it cannot read or parse, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
-wrongly typed values (D4).
+wrongly typed values (D4) and where a division by zero is reached (D1, F-17: same rate,
+different prediction curves).
 
 ## The corrected version (`--fixed`)
 
