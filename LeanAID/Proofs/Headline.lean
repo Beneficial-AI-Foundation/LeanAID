@@ -34,8 +34,8 @@ theorem units_needs_prelude {inp : DBInputs} (hv : ValidInput inp) {u : JsNum}
     double rounding: relative 2^-50 (resp. 2^-44) plus at most 2^-90 (resp. 2^-79)
     units (FINDINGS F-16). `maxBolus` and `SMBInterval` are the code's own
     `smbMaxBolus` and `smbInterval`. The half-of-insulinReq limit is
-    `microbolus_le_half_insulinReq`. Not stated: that `u` is a multiple of the bolus
-    increment (not proved). -/
+    `microbolus_le_half_insulinReq`, and that `u` is a whole number of bolus increments in
+    `microbolus_increment`. -/
 theorem microbolus_limits {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     (hu : (determineBasal inp).units = some (.fin u)) :
     ∃ pre, dbPrelude inp = .ok pre ∧
@@ -99,7 +99,7 @@ theorem microbolus_limits {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     FINDINGS F-16). Here `insulinReq` is `smbInsulinReq`, the value the SMB block
     receives (lines 1058-1068); `dbDose_units` proves that the issued microbolus is
     computed from it. This completes `microbolus_limits`, which does not state the
-    half-of-insulinReq limit. Not stated: that `u` is a multiple of the bolus increment. -/
+    half-of-insulinReq limit. That `u` is a whole number of increments: `microbolus_increment`. -/
 theorem microbolus_le_half_insulinReq {inp : DBInputs} (hv : ValidInput inp) {x : JsNum}
     (hu : (determineBasal inp).units = some x) :
     ∃ pre, dbPrelude inp = .ok pre ∧ ∃ u ir : Rat, x = .fin u ∧ 0 < u ∧

@@ -253,8 +253,8 @@ theorem h2_formula_of {inp : DBInputs} {u : Rat}
     The bounds hold up to double rounding, as in `microbolus_limits` (F-16). The formulas
     are not taken from oref0's helpers: `smbMaxBolus_r5`, `smbInterval_r7` and
     `lastBolusAge_r7` prove that the helpers compute them. When the minutes are not a number
-    the `maxBolus` bound is not stated. Not stated: that `u` is a multiple of the bolus
-    increment. -/
+    the `maxBolus` bound is not stated. That `u` is a whole number of bolus increments is
+    `microbolus_increment`. -/
 theorem microbolus_limits_formula {inp : DBInputs} (hv : ValidInput inp) {u : Rat}
     (hu : (determineBasal inp).units = some (.fin u)) :
     ∃ pre, dbPrelude inp = .ok pre ∧ inp.profile = some pre.p ∧ inp.meal_data = some pre.meal ∧

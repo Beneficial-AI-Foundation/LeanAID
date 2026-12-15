@@ -247,7 +247,8 @@ theorem maxSafeBasal_exists {p : Profile} (vp : ValidProfile p) :
     The bound is stated through oref0's own `getMaxSafeBasal`; `getMaxSafeBasal_r1` proves
     that it computes this formula. It says
     nothing about a NaN rate (FINDINGS F-06), nor about a running temp that oref0 leaves
-    in place when it issues no rate (FINDINGS F-26, F-27). -/
+    in place when it issues no rate (FINDINGS F-26, F-27; bounded outside the high-BG keep by
+    `kept_temp_bound`). -/
 theorem rate_le_roundBasal_maxSafeBasal {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
     (hp : inp.profile = some p) {M r : Rat} (hM : getMaxSafeBasal p = .fin M)
     (hr : (determineBasal inp).rate = some (.fin r)) :
@@ -318,7 +319,8 @@ theorem getMaxSafeBasal_r1 {p : Profile} {mb mdb cb : Rat}
     in `getMaxSafeBasal` (mutation M04) would break this theorem. Valid input gives numbers
     for the three fields (V2, V3). `round_basal(maxSafeBasal)` can exceed `maxSafeBasal` by
     half a pump step (F-04, `rate_can_exceed_maxSafeBasal`). Not covered: a NaN rate (F-06),
-    and a running temp that oref0 leaves in place when it issues no rate (F-26, F-27). -/
+    and a running temp that oref0 leaves in place when it issues no rate (F-26, F-27;
+    see `kept_temp_bound`). -/
 theorem rate_le_maxSafeBasal_formula {inp : DBInputs} (hv : ValidInput inp) {p : Profile}
     (hp : inp.profile = some p) {mb mdb cb r : Rat}
     (hmb : p.max_basal = some (.fin mb)) (hmdb : p.max_daily_basal = some (.fin mdb))

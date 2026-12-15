@@ -55,7 +55,17 @@ its rate is not bounded by `maxSafeBasal`: `setTempBasal` keeps a temp within 20
 request, so up to about 1.25 × `round_basal(maxSafeBasal)` (F-26); and the high-BG branch
 keeps any running temp at or above the request with more than 5 minutes left, as long as
 its remaining insulin above basal is below 2 × `insulinReq`, whatever its rate (F-27: an
-8 U/h temp is kept with `maxSafeBasal` 3.5).
+8 U/h temp is kept with `maxSafeBasal` 3.5). Outside that high-BG case the kept temp is
+bounded (`kept_temp_bound`): for valid input whose checks before dosing pass, if a temp with a
+positive duration is running at rate r and no rate is issued, then
+r ≤ 1.25 × `round_basal(maxSafeBasal)` + 0.05 U/h (plus double rounding of relative size
+2^-30), or the high-BG keep applies (`HighKeep`, stated with the request and insulinReq that
+oref0 computes there). The 0.05 U/h covers a temp kept because it rounds to the adjusted
+basal. A kept temp of 1.25 U/h with `maxSafeBasal` 1 U/h, outside `HighKeep`, is
+kernel-checked (`kept_temp_example`) and matches oref0 under Node. The bound needs V9 (adjusted
+basal within `maxSafeBasal`): without it, oref0 keeps a 1.4 U/h temp with `maxSafeBasal` 1 and
+an autosens ratio of 1.2 (checked under Node). Not covered: inputs whose checks before dosing
+fail, which return early (an error leaves any temp running; R13, F-30).
 
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable
@@ -92,8 +102,11 @@ from the inputs (`r5MaxBolus`: `round(current_basal × minutes / 60, 1)`, the mi
 as oref0 does, lines 1080-1093; `smbMaxBolus_r5` proves that oref0 computes it).
 `microbolus_le_half_insulinReq` states that every issued microbolus is finite and
 `u ≤ insulinReq/2 + insulinReq/2^50 + 2^-90`, where `insulinReq` is the value the SMB block
-receives (`smbInsulinReq`, lines 1058-1068). The increment property ("a multiple of the
-bolus increment") is not proved. Valid input puts no upper bound on
+receives (`smbInsulinReq`, lines 1058-1068). The increment property is proved as oref0
+computes it in doubles (`microbolus_increment`): u = k / roundSMBTo rounded to a double, for
+a whole number k ≥ 1, where roundSMBTo is 1 / `bolus_increment` rounded to a double, and
+`bolus_increment` defaults to 0.1 when it is missing or 0 (`r5Increment`). In exact arithmetic
+this is k × `bolus_increment`; in doubles it can differ from it by rounding. Valid input puts no upper bound on
 `maxSMBBasalMinutes` or `maxUAMSMBBasalMinutes`, so `maxBolus` can be large.
 
 **R6 – Microbolus never exceeds max IOB.** For valid input, if a microbolus is issued
@@ -280,7 +293,10 @@ covered this before F-31, and `--safe` now refuses such a profile.
 dose, equals the dose at the time of delivery, and is 0 once DIA has elapsed.
 *Sources:* HA2010 3.1.3. *Status:* **partly proved, partly false**: bilinear IOB equals the
 dose at t = 0 and is 0 after DIA (`bilinear_at_zero`, `bilinear_after_dia`), but it is
-**not** always ≥ 0 (finding F-10, `bilinear_negative`). Original plan: (bilinear curve: M5/M6; exponential curve:
+**not** always ≥ 0 (finding F-10, `bilinear_negative`). For the exponential curves (the
+default), a dose contributes 0 once `minsAgo` reaches `dia × 60` (`exponential_after_dia`);
+that exponential IOB is between 0 and the dose before then is not proved (it depends on the
+error of the `exp` approximation, D5). Original plan: (bilinear curve: M5/M6; exponential curve:
 M8 with the proved bound on the `exp` approximation).
 
 **R18 – IOB agrees with its specification.** Computed IOB equals the sum of the per-dose

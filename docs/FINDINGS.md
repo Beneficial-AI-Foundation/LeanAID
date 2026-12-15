@@ -596,6 +596,9 @@ Effect, through `setTempBasal`: small and temporary (about 25 % over the cap at 
 the cap drops while a temp is running). This is not a bound on every temp left running:
 the high-BG branch of determine-basal keeps running temps much further above the cap
 (F-27).
+`kept_temp_bound` proves that this is the most a temp kept outside the high-BG branch can
+be, for valid input whose checks before dosing pass: at most 1.25 × `round_basal(maxSafeBasal)`
++ 0.05 U/h, plus double rounding (`kept_temp_example`: 1.25 U/h kept with `maxSafeBasal` 1).
 A fix would keep the running temp only if its rate is at most `round_basal(maxSafeBasal)`.
 
 ### F-27 — When glucose is high, a running temp far above the cap can be left running (R1)
