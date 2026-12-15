@@ -8,6 +8,7 @@ on:
       - 'lean-toolchain'
       - 'lakefile.toml'
       - 'lake-manifest.json'
+      - 'scripts/**'
       - '.github/workflows/ci.yml'
   pull_request:
     branches: ["main"]
@@ -16,6 +17,7 @@ on:
       - 'lean-toolchain'
       - 'lakefile.toml'
       - 'lake-manifest.json'
+      - 'scripts/**'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
@@ -64,6 +66,22 @@ jobs:
           annotate-new-sorries: "true"
           extract-args: "--library LeanAID,App"
           include-prefix: "LeanAID,App"
+
+      # oref0 at the pinned commit, as in the README, so that check.sh runs the finding
+      # reproductions, the targeted cases and the CLI regressions instead of skipping them.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pinned oref0
+        run: |
+          git clone https://github.com/openaps/oref0 vendor/oref0
+          git -C vendor/oref0 checkout 88cf032aa74ff25f69464a7d9cd601ee3940c0b3
+          (cd vendor/oref0 && npm install --no-save)
+
+      # selftest, the axiom audit of every proof module, the finding reproductions, the
+      # targeted cases and the CLI regressions (--safe, --currentTime).
+      - name: lake test
+        run: TZ=UTC lake test
 
       # Save .lake to the cache when:
       #   - the run is not cancelled, and

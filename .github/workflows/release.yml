@@ -22,9 +22,9 @@ jobs:
           # platforms are Linux and macOS, matching the README.
           - os: ubuntu-latest
             target: linux-x86_64
-          - os: macos-14          # Apple silicon
+          - os: macos-15          # Apple silicon
             target: macos-arm64
-          - os: macos-13          # Intel
+          - os: macos-15-intel    # Intel
             target: macos-x86_64
     runs-on: ${{ matrix.os }}
     steps:
