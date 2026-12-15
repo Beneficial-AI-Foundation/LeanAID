@@ -263,7 +263,11 @@ increase. *Sources:* CFR862 (b)(3)(iv). *Status:* **does not hold for oref0**: w
 the controller cancels the temp (rate 0, duration 0, no microbolus) if (a) microboluses are
 allowed, a temp is running, and its rate differs from that of the last pump-history temp,
 which started more than 10 minutes ago; or (b) a temp is running and the last pump-history
-temp started more than 10 minutes ago and ended more than 5 minutes ago.
+temp started more than 10 minutes ago and ended more than 5 minutes ago. oref0 measures the
+age of the pump-history temp rounded to whole minutes (`Math.round`), so "more than 10
+minutes" means a rounded age of at least 11, an age of 10.5 minutes or more up to double rounding (an age of 10.1
+minutes does not count), and "ended more than 5 minutes ago" means the rounded age minus the
+temp's duration is more than 5; the theorems state these comparisons as oref0 makes them.
 *Sources:* HA2010 4.6.3 (synchronisation error between components); CFR862
 (b)(3)(iii) (sharing of state information). *Status:* **proved** when the earlier input checks
 pass and the profile has a finite maximum and a positive `current_basal`
@@ -317,8 +321,9 @@ during a suspension.
 
 ## E. Behaviour over time (stretch, M9)
 
-**R20 – Bounded delivery.** Over any window of 5-minute cycles, the insulin commanded is
-bounded by the limits of R1 and R5. *Sources:* HA2010 1.1, 2.14. *Status:* **proved in
+**R20 – Bounded delivery.** Over any window of 5-minute cycles, the insulin delivered is
+bounded by the limits of R1 and R5 and the SMB interval. (The insulin commanded is not bounded
+the same way: a command can be lost or rejected, below.) *Sources:* HA2010 1.1, 2.14. *Status:* **proved in
 part**, for insulin delivered in the pump model of `LeanAID/Time` (`p6_delivered_sched`),
 not for every command issued (in the model a lost command delivers nothing and a rejected
 one leaves the previous temp running): basal plus microbolus

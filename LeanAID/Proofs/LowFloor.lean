@@ -341,7 +341,8 @@ theorem missing_activity_keeps_temp_at_45 :
 
 /-- **R15**, the first case (determine-basal.js lines 384-387). If the stages before the
     pump-history check succeed, microboluses are allowed, a temp is running, its rate differs
-    from the last pump-history temp's, and that temp started more than 10 minutes ago, then
+    from the last pump-history temp's, and that temp started more than 10 minutes ago, with the
+    age rounded to whole minutes as oref0 rounds it (`hage`: 10.5 minutes or more, up to double rounding), then
     oref0 cancels the temp: rate 0, duration 0, no microbolus. -/
 theorem history_mismatch_cancels {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
     {io : IobTick × Option (List IobTick)}
@@ -371,7 +372,8 @@ theorem history_mismatch_cancels {inp : DBInputs} {p : Profile} {g : GluVals} {m
 
 /-- **R15**, the second case (lines 388-391). If the first case does not apply, a temp is
     running, and the last pump-history temp started more than 10 minutes ago and ended more than
-    5 minutes ago, then oref0 cancels the temp: rate 0, duration 0, no microbolus. -/
+    5 minutes ago, with its age rounded to whole minutes as oref0 rounds it (`hage`, `hend`),
+    then oref0 cancels the temp: rate 0, duration 0, no microbolus. -/
 theorem history_ended_cancels {inp : DBInputs} {p : Profile} {g : GluVals} {mm : JsNum × JsNum}
     {io : IobTick × Option (List IobTick)}
     (hp : stProfile inp = .ok p) (hg : stGlucose inp p = .ok g) (ht : stTargets p = .ok mm)

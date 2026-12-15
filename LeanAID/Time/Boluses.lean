@@ -356,7 +356,10 @@ theorem smbCap_of_schedule {env : Env} {r : Run Event} (hl : Legal env r) (hs : 
     `smbInterval env.profile = .fin I`, and let `S` be the accepted microboluses with time in
     `[t, t + n)` ms. Then the basal integral over the window plus the units of `S` is at most
     `scheduleCap env · n / msPerHour + |S| · (U + U·2⁻⁵⁰ + 2⁻⁹⁰)` with `U = smbCapOf env`,
-    where `scheduleCap env` and `smbCapOf env` are computed from `env.profile`. -/
+    where `scheduleCap env` and `smbCapOf env` are computed from `env.profile`. This is insulin
+    delivered in the pump model, not insulin commanded (a lost command delivers nothing, a
+    rejected one leaves the previous temp running). `|S|` is bounded in turn through the SMB
+    interval by `p6_bolus`: `(|S| − 1) · (60000·I − 3000 − 2⁻³⁰) < n · (1 + 2⁻⁵⁰)`. -/
 theorem p6_delivered_sched {env : Env} {r : Run Event} (hl : Legal env r) (hs : ValidSchedule env)
     (hm : SmbMinutesOk env) (ha : AutosensOk env r) (hinit : InvRate (scheduleCap env) env.init)
     {I : Rat} (hI : smbInterval env.profile = .fin I) (t : Int) (n : Nat) :
