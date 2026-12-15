@@ -29,6 +29,13 @@ save('p_null.json', {**p, 'maxSMBBasalMinutes': None})
 save('m_nocarbtime.json', {**{x: y for x, y in m.items() if x != 'lastCarbTime'}, 'carbs': 20})
 save('m_cobnocarbs.json', {**m, 'mealCOB': 20, 'carbs': 0})
 open(os.path.join(d, 'm_broken.json'), 'w').write('{oops')
+# LA-01: an out-of-range time in the newest reading's dateString (its other dates removed):
+# JavaScript's Date.parse gives NaN, so the reading is undated
+save('g_badtime.json', [{**{x: y for x, y in e.items() if x not in ('date', 'display_time')}, 'dateString': '2018-06-01T31:25:00Z'} if i == 0 else e for i, e in enumerate(g)])
+# LA-02: null or a scalar where a record is expected
+for n in ('null_temp', 'null_meal', 'null_autosens'): save(n + '.json', None)
+save('scalar_profile.json', 3)
+save('g_nullentry.json', [None] + g[1:])
 # issue #11: a huge negative exponent used to panic aid-lean; the value rounds to 0, as in
 # JSON.parse, and --safe then refuses the profile (sens 0 is outside the valid domain)
 open(os.path.join(d, 'p_tinyexp.json'), 'w').write(json.dumps({**p, 'sens': 12345}).replace('12345', '4e-20000000000'))
@@ -54,6 +61,12 @@ run 2 "COB without positive carbs (F-23)" "${base[@]}" glucose.json profile.json
 run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
 run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
 run 2 "sens 4e-20000000000, no panic (#11)" "${base[@]}" glucose.json p_tinyexp.json
+run 2 "dateString hour 31 (LA-01)"          "${base[@]}" g_badtime.json profile.json
+run 2 "currenttemp null (LA-02)"            iob.json null_temp.json glucose.json profile.json
+run 2 "meal null (LA-02)"                   "${base[@]}" glucose.json profile.json --meal null_meal.json
+run 2 "autosens null (LA-02)"               "${base[@]}" glucose.json profile.json --auto-sens null_autosens.json
+run 2 "profile a number (LA-02)"            "${base[@]}" glucose.json scalar_profile.json
+run 2 "glucose entry null (LA-02)"          "${base[@]}" g_nullentry.json profile.json
 
 # --currentTime (docs/DESIGN.md, "Time"): epoch milliseconds, as oref0's examples/example.sh
 # passes it, must decide exactly as the same time given as an ISO date; an unreadable time
@@ -66,6 +79,10 @@ ct garbage >/dev/null; got=$?
 if [ "$got" -ne 1 ]; then echo "safe-test: FAIL unreadable --currentTime: exit $got, expected 1"; fail=1; fi
 ct 8640000000000001 >/dev/null; got=$?
 if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime beyond JavaScript's range: exit $got, expected 1"; fail=1; fi
+ct 2018-06-01T31:25:00Z >/dev/null; got=$?
+if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime with hour 31 (LA-01): exit $got, expected 1"; fail=1; fi
+ct 2018-06-01T24:00:00Z >/dev/null; got=$?
+if [ "$got" -ne 0 ]; then echo "safe-test: FAIL --currentTime 24:00:00 (valid in JavaScript): exit $got, expected 0"; fail=1; fi
 
-[ $fail -eq 0 ] && echo "safe-test: 15/15 cases as expected"
+[ $fail -eq 0 ] && echo "safe-test: 23/23 cases as expected"
 exit $fail

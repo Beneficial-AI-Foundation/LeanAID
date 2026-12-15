@@ -68,6 +68,8 @@ def dateParse (s : String) (localOffsetMin : Int) : Option Int := do
   let (y, mo, d) ← match ds with
     | [a, b, c] => do pure ((← digits a), (← digits b), (← digits c))
     | _ => none
+  -- V8's ranges: month 1-12, day 1-31 (not checked against the month: Feb 30 is Mar 2)
+  if mo < 1 || mo > 12 || d < 1 || d > 31 then none
   let base := daysFromCivil y mo d * 86400000
   if rest.isEmpty then return base
   let t := rest.drop 1
@@ -86,14 +88,16 @@ def dateParse (s : String) (localOffsetMin : Int) : Option Int := do
   let ms : Nat := match digits (frac.take 3) with
     | some v => v * 10 ^ (3 - min 3 (frac.take 3).length)
     | none => 0
+  -- V8's ranges: minutes and seconds 0-59, hours 0-24, and 24 only as 24:00:00.000
+  if mi > 59 || se > 59 || h > 24 || (h == 24 && (mi != 0 || se != 0 || ms != 0)) then none
   let off : Int ← match zone with
     | [] => some localOffsetMin
     | ['Z'] => some 0
     | sign :: zs =>
       let zz := zs.filter (· != ':')
       match digits (zz.take 2), digits (zz.drop 2) with
-      | some zh, some zm => some ((if sign == '-' then -1 else 1) * ((zh : Int) * 60 + zm))
-      | some zh, none => if zz.length == 2 then some ((if sign == '-' then -1 else 1) * ((zh : Int) * 60)) else none
+      | some zh, some zm => if zh > 23 || zm > 59 then none else some ((if sign == '-' then -1 else 1) * ((zh : Int) * 60 + zm))
+      | some zh, none => if zz.length == 2 && zh ≤ 23 then some ((if sign == '-' then -1 else 1) * ((zh : Int) * 60)) else none
       | _, _ => none
   return base + ((h : Int) * 3600000 + mi * 60000 + se * 1000 + ms) - off * 60000
 
@@ -222,6 +226,21 @@ def iobTickIssues (what : String) (j : Json) : List String :=
 /-- Fields of the inputs that the model reads but whose JSON value is `null` or of an
     unexpected type. Empty when every field read has the type the model expects. -/
 def typeIssues (iob currenttemp glucose profile : Json) (autosens meal : Option Json) : List String :=
+  -- each input is a record (an array of records for glucose, and for iob optionally): a
+  -- `null`, a scalar or an array where a record is expected has no fields to check, and
+  -- the readers would build a record with every field missing
+  let isObj : Json → Bool := fun j => match j with | .obj _ => true | _ => false
+  let objIssue : String → Json → List String := fun what j => if isObj j then [] else [s!"{what} (not a JSON object)"]
+  (match iob with
+   | .arr a => if a.all isObj then [] else ["iob (an array element is not a JSON object)"]
+   | t => objIssue "iob" t) ++
+  objIssue "currenttemp" currenttemp ++
+  (match glucose with
+   | .arr a => if a.all isObj then [] else ["glucose (an array element is not a JSON object)"]
+   | _ => ["glucose (not a JSON array)"]) ++
+  objIssue "profile" profile ++
+  (match autosens with | some j => objIssue "autosens" j | none => []) ++
+  (match meal with | some j => objIssue "meal" j | none => []) ++
   (match iob with
    | .arr a => (a.toList.zipIdx.map fun (t, i) => iobTickIssues s!"iob[{i}]" t).flatten
    | t => iobTickIssues "iob" t) ++

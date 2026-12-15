@@ -41,10 +41,14 @@ In every aid-lean run the decision applied to the pump is aid-lean's (Lean: IOB 
 runs on exactly the same input at the same step. Over all 238 aid-lean runs (main,
 faults, findings, 7-day):
 
-- **220,608 of 220,608 decisions identical** (the JSON output compared byte for byte:
-  rate, duration, reason text, predictions);
-- **220,608 of 220,608 IOB arrays identical** (every field aid-lean prints, for all 48
-  points, and `lastBolusTime`, `lastTemp`);
+- **220,608 of 220,608 decisions identical** (each program's JSON suggestion parsed by the
+  harness and compared after serializing it again: rate, duration, reason text,
+  predictions);
+- **220,608 of 220,608 IOB arrays identical** (the fields `sim/monitor.py` compares, for
+  all 48 points: `iob`, `activity`, `basaliob`, `bolusiob`, `netbasalinsulin`,
+  `bolusinsulin`, the same for `iobWithZeroTemp`, and `lastBolusTime`, `lastTemp`);
+- in every run microboluses were off and autosens fixed at 1, and the aid-lean arm used
+  oref0's JavaScript for the meal data (COB), as described above;
 - no first difference to report, and no controller error in either program.
 
 And the two arms as wholes: each of the 238 aid-lean runs was compared with the oref0

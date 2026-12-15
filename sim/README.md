@@ -38,7 +38,8 @@ controller is the baseline.
    In aid-lean runs, aid-lean also runs on exactly that input, with **meal data from
    oref0's lib/meal (JavaScript)**: COB is the one part of the aid-lean arm not
    computed by Lean. IOB and the decision are Lean's; both outputs are logged and
-   compared (decision byte for byte, IOB array field by field).
+   compared (decision as parsed JSON, serialized again; IOB array on the fields
+   `monitor.py` lists).
 5. The run's controller's decision is applied as oref0's pump loop does (a `rate` and
    `duration` set or cancel the temp; no `rate` leaves the pump as it is; `units` would
    be a bolus) and checked by the monitor.
