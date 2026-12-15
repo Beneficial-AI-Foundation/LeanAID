@@ -55,8 +55,8 @@ All 42 determine-basal test calls pass a single IOB object, on which the predict
 loop's `forEach` throws; the `catch` swallows it. So `minPredBG`/`minGuardBG` are 999 in
 every test, and no test passes `microBolusAllowed`. The most complex half of
 `determine_basal` (lines 439–903 and 1076–1160), including all microbolus logic, is
-untested by oref0's suite. Our proofs cover it; conformance on it comes from
-differential testing (M10).
+untested by oref0's suite. Our proofs bound the microbolus and rate decisions made from
+these values; the predictions themselves are only tested, by differential testing (M10).
 
 ## Test-suite findings
 
@@ -83,7 +83,7 @@ differential testing (M10).
 | Q7 | iob/history.js 106–112 | `lastSuspendTime` is a timestamp string compared with numbers (always false for ISO strings): the "currently suspended" adjustment is dead code |
 | Q8 | iob/history.js 85–157 | `splitAroundSuspends` mutates temp-basal objects in place; unsplit events alias the returned `tempHistory`, so `lastTemp` can show a mutated date and a **negative duration** (−15 min in test IOB-17) |
 | Q9 | determine-basal.js 949 + basal-set-temp.js 5 | reason strings contain ". . " (neutral temp: "as temp. . Setting neutral …") |
-| Q10 | lib/meal/total.js, cob.js | COB uses an IOB clock left over from the previous call; the first call uses the wall clock (not transcribed yet, see LOG) |
+| Q10 | lib/meal/total.js, cob.js | COB uses an IOB clock left over from the previous call; the first call uses the wall clock (not transcribed yet) |
 | Q11 | iob/history.js 343–359 | `var duration` is function-scoped: a `TempBasal` record with no matching `TempBasalDuration` record gets the duration of the `TempBasal` record processed before it (the next newer one), not `undefined`. Transcribed after F-25 |
 
 ## Arithmetic
@@ -196,7 +196,7 @@ reason text, at "to maxSafeBasal: …". `getMaxSafeBasal` computes
 prints these, aid-lean (exact arithmetic) printed 3.9, 4.44, 7.56, 11.4. The issued rates
 agree. Cause: binary64 rounding of a multiplication, not a tie and not a transcription
 error. The inputs and oref0 outputs are kept in `scripts/difftest/regression-no-tie.jsonl`
-as regression cases for the IEEE-754 model (LOG, step 3 of the second review).
+as regression cases for the IEEE-754 model.
 
 ### F-15 — With exact arithmetic, aid-lean's dose differs from oref0's in 82/100,000 cases, usually higher
 **Resolved** (second review, step 3): with binary64 arithmetic all 100,000 outputs of the

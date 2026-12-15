@@ -9,10 +9,16 @@ commands a pump (CFR862 (a)), so each pump requirement is adapted to the control
 "the pump shall not deliver X" becomes "the controller shall not command X". The
 adaptation is stated where it is not obvious.
 
-Status values:
-- **to prove**: a Lean theorem about the transcribed oref0 functions (`LeanAID/Core`).
-- **to test**: checked by conformance, differential testing or simulation, not proved.
-- **out of scope (reason)**.
+Status values (counted at the end of this file):
+- **proved**: a Lean theorem about the transcribed oref0 functions (`LeanAID/Core`), with
+  the conditions stated in the status.
+- **proved in part**: part of the rule, or a version of it with stated rounding or
+  restrictions, is proved; the rest is not proved, or where the status says so, fails.
+- **does not hold** for oref0: a finding shows oref0 breaking the rule as written; the
+  strongest true version is proved where there is one.
+- **to prove or to test**: not proved yet.
+- **by construction or by testing**: checked by conformance, differential testing or
+  simulation, not proved.
 
 "Issued rate" means the `rate` field of the result of `determine_basal`, when present.
 When `determine_basal` returns no `rate`, the pump keeps running its current temp
@@ -286,7 +292,7 @@ and nothing specifies the predictions. A wrong IOB or prediction moves the limit
 while every theorem stays true: a review found that setting the exponential IOB curve's
 contribution to 0, or raising `eventualBG` or `minGuardBG` by 100 mg/dL, leaves every safety
 proof building; only the conformance checks against oref0 catch it. That evidence is
-tested agreement (51 IOB test cases, 100,000 random pump histories, 200,000 random dose
+tested agreement (51 IOB test cases, 100,000 random pump histories, 100,000 random dose
 decisions), not proof. F-31 is an instance in oref0 itself: without `dia`, IOB is 0.
 
 **R16 – DIA lower bounds.** If the profile's `dia` is a number, IOB is computed with a
@@ -379,14 +385,17 @@ input: a meal dated two hours ahead gives different prediction curves (D1, F-17)
 Counted by `scripts/report.js` (`docs/numbers.json`, `rules`); each status is the one given
 with the rule above.
 - **Proved**, with the conditions stated: R1, R2, R4, R6, R8, R10, R11, R13, R15, R16
-- **Proved in part**: R5, R7, R9, R12, R17, R20
+- **Proved in part**: R5, R7, R9, R12, R17, R20 (R17's lower bound fails for the bilinear
+  curve, F-10; its other parts are proved for that curve, and the exponential curves are not
+  bounded yet)
 - **Does not hold** for oref0 (findings): R3, R14, R19
 - **To prove or to test**: R18, R21
 - **By construction or by testing**: R22, R23
 
 "Proved" still means: for valid input, with the conditions stated with the rule, and about
 the decision the Lean translation returns, not about insulin delivered. R6 is proved up to
-double rounding (an excess below 10⁻¹³ of `max_iob`). R7 is proved for the age rounded to
+double rounding (an excess of at most (`max_iob` − `iob`)/2⁴⁴ + 2⁻⁷⁹ U, below 6·10⁻¹⁴ of the
+room left under `max_iob`). R7 is proved for the age rounded to
 0.1 minute, so a gap up to 0.05 minutes shorter can pass; R9 leaves out every case where BG
 is below the threshold and rising.
 

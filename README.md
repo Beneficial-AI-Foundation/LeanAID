@@ -59,8 +59,7 @@ This repository contains:
    temporary rate or keeps one running, and gives no microbolus; at the insulin-on-board limit,
    as oref0 computes it, no microbolus and no rate set above the sensitivity-adjusted normal
    rate; for error-coded, noisy, flat or out-of-date sensor data, no microbolus and no rate set
-   above the scheduled one), each with the exceptions listed in
-   [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md),
+   above the scheduled basal rounded to the pump's step),
    each with the conditions and exceptions listed in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), and 52 of oref0's
    unit tests generalized: 40 to a general rule, 12 to the action oref0 takes.
 5. **Ways to make oref0 even more robust**, each reproduced by running the original
@@ -142,8 +141,9 @@ are read, and the cases where `aid-lean` and oref0 still differ, are in
 [docs/DESIGN.md](docs/DESIGN.md), "Time".
 
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
-from, has no date, a missing maximum-basal setting,
-carbs without a meal time, a profile without a numeric `dia` (F-31), an `--auto-sens` or
+from, has no date, a missing maximum-basal setting or other settings outside the validity
+checks (V0-V10, [docs/DESIGN.md](docs/DESIGN.md)), carbs without a meal time, COB without positive
+carbs (F-23), a profile without a numeric `dia` (F-31), an `--auto-sens` or
 `--meal` file it cannot read or parse, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
 wrongly typed values (D4) and where a division by zero is reached (D1, F-17: same rate,

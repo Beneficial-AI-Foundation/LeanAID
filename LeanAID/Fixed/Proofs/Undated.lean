@@ -7,7 +7,7 @@ import LeanAID.Proofs.Findings
 * `determineBasalF11_eq` (**nothing else changed**): if the glucose status has a date that
   is a number (`¬ TriggerF11`), the fixed result is oref0's result. No other hypothesis.
 * `f11_fixed_dur` (**the fix works**): with an undated reading, the fixed version never
-  gives a microbolus and never raises the rate above the scheduled basal: it replaces a
+  gives a microbolus and never raises the rate above `round_basal(current_basal)`: it replaces a
   running temp above `round_basal(current_basal)` by that rate for 30 minutes, shortens a
   long zero temp to 30 minutes, or issues nothing (`CgmSafe`).
 * `f11_example`: on the input of `undated_glucose_max_rate`, where oref0 issues its maximum
@@ -129,7 +129,7 @@ theorem cgmResultF11_safe (inp : DBInputs) (p : Profile) (g : GluVals) :
 
 /-- **F-11, the fix works, with durations.** With an undated reading (the trigger) and a
     profile with `current_basal`, the result
-    satisfies `CgmSafe`: a high temp is replaced by the scheduled basal for 30 minutes, a long
+    satisfies `CgmSafe`: a temp above `round_basal(current_basal)` is replaced by that rate for 30 minutes, a long
     zero temp is shortened to 30 minutes (not cancelled), or nothing is issued.
     (A statement about the rates alone would also be satisfied by a cancel.) -/
 theorem f11_fixed_dur {inp : DBInputs} (ht : TriggerF11 inp) {p : Profile}

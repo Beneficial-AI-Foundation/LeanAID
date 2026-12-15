@@ -81,7 +81,7 @@ The agent's word is not taken for anything. Every claim is checked by a program:
   constructs and new axioms, and prints the axioms each headline theorem depends on;
   continuous integration builds everything and flags any new `sorry`.
 - **Faithfulness** of the translation is checked by running both programs on the same
-  inputs (oref0's own tests, 200,000 random cases, 30 virtual patients) and comparing the
+  inputs (oref0's own tests, 100,000 random dose decisions, 100,000 random pump histories, 30 virtual patients) and comparing the
   outputs, and by branch coverage of oref0 (`docs/COVERAGE.md`).
 - **Whether the proofs say anything** is checked by mutation testing: 24 deliberate bugs
   planted in the Lean code, each of which must break a proof or a test

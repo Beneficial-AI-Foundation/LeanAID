@@ -27,6 +27,7 @@ save('p_nomax.json', {x: y for x, y in p.items() if x != 'max_basal'})
 save('p_nodia.json', {x: y for x, y in p.items() if x != 'dia'})
 save('p_null.json', {**p, 'maxSMBBasalMinutes': None})
 save('m_nocarbtime.json', {**{x: y for x, y in m.items() if x != 'lastCarbTime'}, 'carbs': 20})
+save('m_cobnocarbs.json', {**m, 'mealCOB': 20, 'carbs': 0})
 open(os.path.join(d, 'm_broken.json'), 'w').write('{oops')
 # issue #11: a huge negative exponent used to panic aid-lean; the value rounds to 0, as in
 # JSON.parse, and --safe then refuses the profile (sens 0 is outside the valid domain)
@@ -49,6 +50,7 @@ run 2 "no max_basal (F-12, V0-V10)"         "${base[@]}" glucose.json p_nomax.js
 run 2 "no dia (F-31)"                       "${base[@]}" glucose.json p_nodia.json
 run 2 "null value (D4)"                     "${base[@]}" glucose.json p_null.json
 run 2 "carbs without lastCarbTime (F-06)"   "${base[@]}" glucose.json profile.json --meal m_nocarbtime.json
+run 2 "COB without positive carbs (F-23)" "${base[@]}" glucose.json profile.json --meal m_cobnocarbs.json
 run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
 run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
 run 2 "sens 4e-20000000000, no panic (#11)" "${base[@]}" glucose.json p_tinyexp.json
@@ -65,5 +67,5 @@ if [ "$got" -ne 1 ]; then echo "safe-test: FAIL unreadable --currentTime: exit $
 ct 8640000000000001 >/dev/null; got=$?
 if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime beyond JavaScript's range: exit $got, expected 1"; fail=1; fi
 
-[ $fail -eq 0 ] && echo "safe-test: 14/14 cases as expected"
+[ $fail -eq 0 ] && echo "safe-test: 15/15 cases as expected"
 exit $fail

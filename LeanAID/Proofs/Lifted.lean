@@ -45,7 +45,9 @@ theorem dbDose_lowEv {c : Ctx} {M b : Rat} (H : BasalHyp c M b) (hev : (c.eventu
     · exact rest _ rfl
 
 /-- **R10 (class B tests DB-08, 13, 14, 26-28, 34, 64).** For valid input, if
-    oref0's eventual BG is below `min_bg`, every finite issued rate is between 0 and
+    oref0's eventual BG is below oref0's adjusted `min_bg` (`pre.min_bg`: lowered by autosens
+    when `resistance_lowers_target` is on, raised for noisy data; R10 and
+    `r10_profile_min_bg_cex` show that the profile's `min_bg` does not work here), every finite issued rate is between 0 and
     the (sensitivity-adjusted) basal: a low eventual BG never raises insulin. -/
 theorem low_eventual_rate_le_basal {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
     (hpre : dbPrelude inp = .ok pre) (hev : ((dbPredict inp pre).eventualBG' <ʲ pre.min_bg) = true) :

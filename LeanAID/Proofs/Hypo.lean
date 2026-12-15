@@ -23,12 +23,13 @@ theorem determineBasal_cgmError {inp : DBInputs} {p : Profile} {gs : GlucoseStat
 
 /-- What oref0 does on unusable CGM data, with durations (R12): no microbolus, and
     exactly one of
-    - a running temp above the scheduled basal is replaced by the scheduled basal for
-      30 minutes;
+    - a running temp above the scheduled basal rounded to the pump's step
+      (`round_basal(current_basal)`, which can be slightly above it, F-19) is replaced by
+      that rate for 30 minutes;
     - a running zero temp of more than 30 minutes is replaced by a zero temp of
       30 minutes (shortened, not cancelled);
     - no rate and no duration are issued, and the running temp, if any, is neither above
-      the scheduled basal nor a zero temp of more than 30 minutes. -/
+      that rounded basal nor a zero temp of more than 30 minutes. -/
 def CgmSafe (inp : DBInputs) (p : Profile) (r : Result) : Prop :=
   r.units = none ∧
   ((∃ ct, inp.currenttemp = some ct ∧ (ct.rate.js >ʲ profileCurrentBasal p) = true ∧
@@ -566,7 +567,7 @@ theorem cgmError_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
     minutes old or more than 5.05 minutes in the future (the margin is oref0's rounding of
     the age to 0.1 minute), or oref0's flat-data condition holds,
     oref0's result satisfies `CgmSafe`: no microbolus; a
-    running temp above the scheduled basal is replaced by the scheduled basal for 30
+    running temp above `round_basal(current_basal)` is replaced by that rate for 30
     minutes; a running zero temp of more than 30 minutes is shortened to 30 minutes, not
     cancelled; otherwise nothing is issued. The same exceptions apply: undated readings
     (F-11) and a NaN `noise` are not covered. -/
