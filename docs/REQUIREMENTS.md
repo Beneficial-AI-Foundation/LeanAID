@@ -270,10 +270,11 @@ minutes does not count), and "ended more than 5 minutes ago" means the rounded a
 temp's duration is more than 5; the theorems state these comparisons as oref0 makes them.
 *Sources:* HA2010 4.6.3 (synchronisation error between components); CFR862
 (b)(3)(iii) (sharing of state information). *Status:* **proved** when the earlier input checks
-pass and the profile has a finite maximum and a positive `current_basal`
-(`history_mismatch_cancels` for (a), `history_ended_cancels` for (b)); the lemma
+pass and the profile has a finite, non-negative maximum safe basal and a positive `current_basal`,
+which valid input guarantees (`history_mismatch_cancels` for (a), `history_ended_cancels` for (b)); the lemma
 `stPumpHistory_error` shows that this check returns early only with a TypeError or such a
-cancel. At low glucose this conflicts with R8 (F-30).
+cancel. With a negative maximum (for example `max_basal: -1`, which valid input excludes),
+the cancel request is clamped to that maximum: oref0's `setTempBasal(0, 0)` returns rate −1, duration 0 (checked on oref0). At low glucose this conflicts with R8 (F-30).
 
 ## D. Insulin on board
 
