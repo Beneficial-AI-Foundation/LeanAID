@@ -46,7 +46,7 @@ theorem cobHistory_conforms : SmallData.cobHistory.all COBHCase.ok = true := by 
 /-- All 51 `lib/iob` calls of `iob.test.js` agree exactly on every element of the
     48-element IOB array (and on lastBolusTime and lastTemp). (With exact rational
     arithmetic, before the binary64 model, 2 differed at a rounding tie: F-09.) -/
-theorem iob_exact : (IobData.all.filter IobCase.ok).length = 51 := by native_decide
+theorem iob_exact : IobData.all.all IobCase.ok = true ∧ IobData.all.length = 51 := by native_decide
 
 /-- All 51 agree up to rounding ties (implied by `iob_exact`; kept as a check of the
     weaker comparison). -/

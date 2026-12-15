@@ -5,7 +5,8 @@
 **What the proofs are about.** The decisions of the Lean translation, one call at a time, for
 input that passes our validity checks, each with the exceptions listed in
 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): the rate and boluses the program asks for, not
-the insulin a pump delivers or a patient's glucose. They take insulin on board and the
+the insulin a pump delivers (apart from one bound in a simplified pump model, R20) or a
+patient's glucose. They take insulin on board and the
 glucose predictions as the program computes them; those calculations are tested, not proved.
 That the translation decides as oref0 does is tested, not proved. Of 23 rules adapted from
 FDA research on insulin pumps, 10 are proved, 6 in part, and 3 do not hold for oref0
@@ -22,7 +23,7 @@ This repository contains:
    (`determine-basal`), the temp-basal cap and rounding, insulin on board, the basal schedule,
    the glucose status and the meal history. That is the part of oref0 that decides each dose:
    10 of the 31 files of its algorithm library (`lib/`), 2,483 of 5,595 lines of JavaScript
-   (44%), translated into 3,202 lines of Lean (`docs/numbers.json`, `linesOfLean.core`). Arithmetic follows JavaScript: every
+   (44%), translated into 3,206 lines of Lean (`docs/numbers.json`, `linesOfLean.core`). Arithmetic follows JavaScript: every
    operation is computed on rationals and rounded to the nearest IEEE-754 double, with
    JavaScript's NaN behaviour. Three edge cases differ: division by zero gives NaN instead of
    ±Infinity, overflow beyond about 1.8·10³⁰⁸ and `-0` are not modelled
@@ -48,15 +49,16 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs** about the decisions of the Lean translation: 387 theorems and
+4. **Machine-checked proofs** about the decisions of the Lean translation: 391 theorems and
    lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom`,
    `native_decide` and `decide +native` in every proof file, checks that every theorem in
    `LeanAID/Proofs`, `LeanAID/Fixed` and `LeanAID/Time` uses only Lean's three standard
-   axioms, and prints the axioms of the 119 headline theorems. For input that passes our validity checks they include
+   axioms, and prints the axioms of the 123 headline theorems. For input that passes our validity checks they include
    rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
    number stays within the maximum rate, up to half a pump step from rounding; when glucose is
    below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero
-   temporary rate or keeps one running, and gives no microbolus; at the insulin-on-board limit,
+   temporary rate (whose duration can be NaN, F-23, which a pump rejects) or keeps one
+   running, and gives no microbolus; at the insulin-on-board limit,
    as oref0 computes it, no microbolus and no rate set above the sensitivity-adjusted normal
    rate; for error-coded, noisy, flat or out-of-date sensor data, no microbolus and no rate set
    above the scheduled basal rounded to the pump's step),
@@ -157,7 +159,10 @@ of F-04 (a rate rounded above `maxSafeBasal`), F-11 (undated glucose), F-12 (mis
 insulin), each calling `LeanAID/Core` for everything it does not fix. For each fix Lean
 proves when it changes anything (a trigger), that nothing else changes compared with the
 unchanged Lean translation (which is tested, not proved, to agree with oref0; agreement with
-oref0 patched the same way is also tested), and that it works;
+oref0 patched the same way is also tested), and that it works (with two limits: for
+F-04, F-12 and F-23 the trigger is the fix's own condition, so "nothing else changes" says
+that the change is confined to that branch, not that it is minimal; and the F-24 theorem
+would also hold for a split that changes nothing, docs/FIXED.md);
 for the combined version it proves the safety rules without the rounding and undated-reading
 exceptions (for example, every rate it sets at most `maxSafeBasal`, with no rounding
 allowance); other exceptions remain and are listed in docs/FIXED.md. The same fixes

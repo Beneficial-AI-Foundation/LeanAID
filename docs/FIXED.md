@@ -258,8 +258,8 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | R1, R2 rate ceiling | `rate_le_maxSafeBasal_formula`: valid input, `maxSafeBasal` written out from the profile, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed_formula` (and `rate_le_maxSafeBasal_fixed`, through `getMaxSafeBasal`): `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition; issued rates only: a running temp above `maxSafeBasal` can still be kept, as in oref0 (F-26, F-27) |
 | R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or more than 5.05 minutes in the future (exactly 5.05 passes oref0's check, in both versions); not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
 | R12 (implementation condition) | `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` (the corrected check) |
-| R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no rate above `current_basal` |
-| R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command. Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |
+| R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no finite rate above `current_basal` |
+| R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: below the threshold and not rising, `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command. Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |
 | R5, R6, R7 microbolus | `microbolus_limits_formula` (valid input; limits written out); `microbolus_le_half_insulinReq`, added later | `microbolus_limits_fixed_formula` (`ValidInputFixed`): the same limits; no counterpart of `microbolus_le_half_insulinReq` yet |
 | R11 IOB at `max_iob` | `iob_at_max_formula` (adjusted basal written out) | `iob_at_max_fixed_formula`: the same |
 | R13 missing data | `missing_current_basal`, `missing_targets`, `missing_iob_full` | `missing_current_basal_fixed`, `missing_targets_fixed_err`, `missing_iob_full_fixed` (all IOB cases): oref0's error and no rate, with or without the F-12 trigger |
@@ -326,6 +326,12 @@ are not restated.
 - **`aid-lean --safe --fixed`** applies oref0's checks (`validInputB`, V0-V10, and a dated
   reading), so it refuses exactly the inputs the F-11 and F-12 fixes correct. No run-time
   check of `ValidInputFixed` exists. Found by the review of the corrected version.
+- **Three triggers are the fix's own condition.** The triggers of F-04 (`triggerF04`: the
+  unchanged translation's rate is above `getMaxSafeBasal`), F-12 (`triggerF12`: the fix's own
+  check `maxSafeOk` fails) and F-23 (`triggerF23`: the unchanged translation's low-glucose
+  duration is NaN) are the guards of the fixes' own `if`s, so the "nothing else changes"
+  theorems check that each change is confined to that branch; they do not show that the
+  change is minimal.
 - **The F-24 tiling does not require any splitting.** `splitTimespanF24_tiles` also holds for
   a split that keeps every piece whole; only the example `q6Event_ev60` rules that out. No
   theorem states that the corrected split keeps every piece oref0 keeps, and

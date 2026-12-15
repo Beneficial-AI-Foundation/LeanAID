@@ -20,6 +20,10 @@ LeanAID.Proofs.history_ended_cancels
 LeanAID.Proofs.missing_activity_keeps_temp_at_45
 LeanAID.Proofs.iob_at_max_formula
 LeanAID.Proofs.iob_at_max_input
+LeanAID.Proofs.low_eventual_rate_le_basal_formula
+LeanAID.Proofs.microbolus_witness
+LeanAID.Proofs.low_glucose_suspend_54_witness
+LeanAID.Proofs.iob_at_max_witness
 LeanAID.Proofs.adjustedBasal_r11
 LeanAID.Proofs.cgmError_no_increase_dur
 LeanAID.Proofs.missing_current_basal

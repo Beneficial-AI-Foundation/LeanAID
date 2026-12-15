@@ -10,6 +10,7 @@
   `rts x (10^d)`.
 -/
 import LeanAID.Proofs.Headline
+import LeanAID.Proofs.Lifted
 
 namespace LeanAID.Proofs
 
@@ -448,5 +449,21 @@ theorem iob_at_max_input {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
     unfold inputIob at hi
     rcases prelude_iobd hpre with h | ⟨ts, h⟩ <;> rw [h] at hi <;> exact hi
   exact iob_at_max_formula hv hpre hp hi' hmi hle
+
+/-- **R10 with the adjusted basal written out.** As `low_eventual_rate_le_basal`, with the
+    bound stated as R11's formula `round_basal(current_basal × sensitivityRatio)`
+    (`r11Basal`, `r11Ratio`) instead of oref0's own `adjustedBasal`, so a wrong
+    `adjustedBasal` breaks it (`prelude_basal_r11`). The eventual BG is still oref0's, and
+    `min_bg` is oref0's adjusted one (`pre.min_bg`). -/
+theorem low_eventual_rate_le_basal_formula {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
+    (hpre : dbPrelude inp = .ok pre) (hev : ((dbPredict inp pre).eventualBG' <ʲ pre.min_bg) = true)
+    {p : Profile} (hp : inp.profile = some p) {cb mn mx : Rat}
+    (hcb : p.current_basal = some (.fin cb)) (hmn : p.min_bg = some (.fin mn))
+    (hmax : p.max_bg = some (.fin mx)) :
+    ∀ r, (determineBasal inp).rate = some (.fin r) →
+      0 ≤ r ∧ r ≤ r11Basal p cb (r11Ratio p inp.autosens_data (rd (rd (mn + mx) / 2))) := by
+  obtain ⟨b, hb, hr⟩ := low_eventual_rate_le_basal hv hpre hev
+  rw [prelude_basal_r11 hpre hp hcb hmn hmax] at hb
+  cases hb; exact hr
 
 end LeanAID.Proofs

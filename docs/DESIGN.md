@@ -172,7 +172,9 @@ theorems assume exactly this and nothing else:
 | V10 | `current_basal` and `max_basal` are doubles, and `max_basal ≤ 2^30` U/h | needed by the double model (FINDINGS F-16): `rd(m · cb) ≥ cb` for `m ≥ 1` only if `cb` is a double, and `round_basal` is idempotent below 2^30. Every number read from JSON is a double, so V10 only excludes absurd `max_basal` values |
 
 These are exactly the fields of `LeanAID.ValidInput` / `ValidProfile` (decided by
-`validInputB`, proved sound by `validInputB_sound`).
+`validInputB`, proved sound by `validInputB_sound`). V5 and V9 compare with `maxSafeBasal`
+as oref0's `getMaxSafeBasal` computes it; `getMaxSafeBasal_r1` proves that this equals R1's
+formula, but a change to that function would also change what counts as valid input.
 
 Glucose, deltas, IOB, meal data, current temp and clock are *not* constrained: the
 theorems hold for any values, including missing and NaN ones (that is how H5 can

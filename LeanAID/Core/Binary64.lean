@@ -10,8 +10,8 @@
   let `E(a) = max(⌊log₂ a⌋ − 52, −1074)`; then `rd a = rhe(a / 2^E(a)) · 2^E(a)`,
   where `rhe` rounds to the nearest integer, ties to even. Subnormals are included.
   Overflow is not modelled: values above the largest double (≈ 1.8·10³⁰⁸) are rounded
-  with an unbounded exponent instead of becoming ±Infinity (they never occur in
-  oref0's computations on valid input).
+  with an unbounded exponent instead of becoming ±Infinity. That they do not occur in
+  oref0's computations on valid input is argued, not proved.
 -/
 
 namespace LeanAID.Binary64

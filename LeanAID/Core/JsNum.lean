@@ -15,8 +15,12 @@ import LeanAID.Core.Binary64Impl
   Known, documented differences from JavaScript (`docs/DESIGN.md`):
 
   * Division by zero yields `NaN` here; JavaScript yields `±Infinity` for a
-    non-zero numerator. Valid inputs never divide by zero.
-  * No overflow to ±Infinity (values never exceed 1.8·10³⁰⁸ here).
+    non-zero numerator. Valid input can reach a division by zero (F-17: a meal
+    dated in the future); the rate theorems cover only finite rates, so a JavaScript path
+    through ±Infinity is not modelled.
+  * No overflow to ±Infinity: values above 1.8·10³⁰⁸ stay finite here. That oref0's
+    computations stay below it on valid input is argued, not proved (valid input does not
+    bound every field, for example `maxSMBBasalMinutes`).
   * Negative zero is not modelled (`-0 === 0` in JavaScript, and it prints as
     `0`, so it is unobservable in oref0's outputs).
   * Integer literals are taken as exact (all literals in the code are below 2^53,

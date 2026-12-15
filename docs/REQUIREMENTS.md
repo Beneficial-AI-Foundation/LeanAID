@@ -65,8 +65,10 @@ its remaining insulin above basal is below 2 × `insulinReq`, whatever its rate 
 bounded (`kept_temp_bound`): for valid input whose checks before dosing pass, if a temp with a
 positive duration is running at rate r and no rate is issued, then
 r ≤ 1.25 × `round_basal(maxSafeBasal)` + 0.05 U/h (plus double rounding of relative size
-2^-30), or the high-BG keep applies (`HighKeep`, stated with the request and insulinReq that
-oref0 computes there). The 0.05 U/h covers a temp kept because it rounds to the adjusted
+2^-30), or the running temp meets the high-BG keep condition (`HighKeep`, stated with the request and
+insulinReq that oref0 computes there). `HighKeep` is a condition on the running temp and that
+request; the theorem does not state that glucose was high or that oref0 took that branch, so
+it also excuses a temp kept for another reason whenever the condition happens to hold. The 0.05 U/h covers a temp kept because it rounds to the adjusted
 basal. A kept temp of 1.25 U/h with `maxSafeBasal` 1 U/h, outside `HighKeep`, is
 kernel-checked (`kept_temp_example`) and matches oref0 under Node. The bound needs V9 (adjusted
 basal within `maxSafeBasal`): without it, oref0 keeps a 1.4 U/h temp with `maxSafeBasal` 1 and
@@ -203,7 +205,10 @@ ratio of 1.2 (test profile, BG 90 rising 3 mg/dL per 5 minutes, IOB 0), `eventua
 below 110 but not below the adjusted 102, and oref0 sets 1.45 U/h, above the adjusted basal of
 1.1 U/h. (An earlier version of this text gave BG 100 rising 1 with 1.35 U/h; on that input
 oref0 sets the adjusted basal, 1.1 U/h, so it was not a counterexample.) *Sources:* HA2010 1.1. *Status:* **proved** for finite rates,
-when the prelude succeeds (`low_eventual_rate_le_basal`, stated on the adjusted `min_bg`).
+when the prelude succeeds (`low_eventual_rate_le_basal`, stated on the adjusted `min_bg`;
+`low_eventual_rate_le_basal_formula` writes the adjusted basal out as R11's formula, so a
+wrong `adjustedBasal` breaks it). `eventualBG` and the adjusted `min_bg` remain oref0's own
+values: nothing specifies them independently (section D).
 
 **R11 – IOB at or above max_iob.** For valid input whose CGM data, targets, IOB and pump
 history are usable (oref0's prelude succeeds; otherwise R12 and R13 apply), if
@@ -240,7 +245,7 @@ slightly above it, F-19) for 30 minutes, replaces a running zero temp of more th
 30-minute zero temp, or issues nothing; it never issues a microbolus. *Sources:* HA2010 3.1.2 ("calculator uses obsolete BG readings"); SR2011
 1.3.12 (age of the BG reading); CFR862 (b)(3)(iv) (safe operation when data is
 outside the specified bounds), (b)(1)(vi) (safe therapy when communication is lost).
-*Status:* proved for readings that carry a date within JavaScript's date range (±8.64·10¹⁵ ms;
+*Status:* proved for readings that carry a date in whole milliseconds within JavaScript's date range (±8.64·10¹⁵ ms;
 a later date is an invalid date in JavaScript, so such a reading counts as undated), with the
 durations (`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
 without a date, which oref0 does not treat as stale (finding F-11); a `noise` that is not
@@ -254,7 +259,8 @@ applies (oref0 checks the glucose data first, and may then set a rate). Otherwis
 element are missing, the controller returns an error and no command. *Sources:* CFR862
 (b)(3)(iv). *Status:* **proved** (`missing_current_basal`; `missing_targets` and
 `missing_iob_full`, each assuming the earlier
-checks succeeded). "No command" means the pump keeps whatever temp is running: an error
+checks succeeded; they state that no rate and no microbolus are issued, and leave the
+`duration` field unstated). "No command" means the pump keeps whatever temp is running: an error
 does not cancel a running high temp (whether the surrounding loop does is outside this
 work).
 
@@ -294,6 +300,14 @@ contribution to 0, or raising `eventualBG` or `minGuardBG` by 100 mg/dL, leaves 
 proof building; only the conformance checks against oref0 catch it. That evidence is
 tested agreement (51 IOB test cases, 100,000 random pump histories, 100,000 random dose
 decisions), not proof. F-31 is an instance in oref0 itself: without `dia`, IOB is 0.
+
+Two more limits apply to every theorem. Division by zero gives NaN in the model where
+JavaScript gives ±Infinity (DESIGN D1), and valid input can reach one (F-17); the rate
+theorems cover finite rates only, so a JavaScript path through ±Infinity is not modelled.
+And the hypotheses of H2, H3 and H4 hold together on at least one valid input on which
+oref0 actually issues a microbolus, a zero temp or a rate (`microbolus_witness`,
+`low_glucose_suspend_54_witness`, `iob_at_max_witness`, kernel-checked); the pump-model
+results of `LeanAID/Time` have no such witness with more than one dosing cycle.
 
 **R16 – DIA lower bounds.** If the profile's `dia` is a number, IOB is computed with a
 duration of insulin action of at least 3 h, and at least 5 h for the exponential curves.
@@ -339,7 +353,9 @@ one leaves the previous temp running): basal plus microbolus
 insulin in a window is bounded by the schedule cap times the window length plus the
 microbolus cap times the number of microboluses in the window; that number is bounded in turn
 through the SMB interval (`p6_bolus`). This holds if the temp running at the start is within
-the cap, and relies on the model's pump rejecting NaN or out-of-range commands. The model leaves out hand-set temps, profile
+the cap, and relies on the model's pump rejecting NaN or out-of-range commands (it accepts temp
+durations of 0 or 30 to 120 minutes, the range oref0 issues, `issued_temp_ok`; real pumps
+accept up to 24 hours). The model leaves out hand-set temps, profile
 changes during a run, and an autotuned profile that differs from the pump's schedule
 (`LeanAID/Time/System.lean`).
 
