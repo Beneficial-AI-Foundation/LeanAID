@@ -111,6 +111,11 @@ lake test                          # build + aid-lean selftest + scripts/check.s
 .lake/build/bin/aid-lean selftest  # replays oref0's test cases
 ```
 
+Without oref0 in `vendor/oref0` (next section), `scripts/check.sh` skips its comparisons
+with oref0 and the `--safe` and `--currentTime` regression cases, and, until
+`bash scripts/fixes/apply.sh` has run, the `--fixed` cases; its last line then says "OK for
+the checks that ran" and names each skipped check.
+
 ## Compare with oref0
 
 Needs Node 24 and oref0 at the pinned commit in `vendor/oref0`:
