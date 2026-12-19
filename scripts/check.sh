@@ -12,11 +12,18 @@
 #   * a targeted differential case (scripts/difftest/targeted.jsonl, iob-targeted.jsonl)
 #     differs between oref0 and the built aid-lean;
 #   * (if scripts/fixes/apply.sh has run) `aid-lean --fixed` differs from the patched oref0 on
-#     the targeted cases or the finding inputs, or from oref0 without a trigger.
+#     the targeted cases or the finding inputs, or from oref0 without a trigger;
+#   * (if vendor/oref0/examples exists) scripts/safe-test.sh or scripts/current-time-test.sh fails.
+# The checks against oref0 need vendor/oref0 (README, "Compare with oref0"). Without it they are
+# skipped, and the last line names each skipped check, so that "OK" is not read as "all ran".
 # It prints `#print axioms` for every theorem listed in scripts/headline.txt.
 set -u
 cd "$(dirname "$0")/.."
 fail=0
+# the checks that could not run, for the last line
+skipped=""
+nskipped=0
+skip() { nskipped=$((nskipped+1)); if [ -z "$skipped" ]; then skipped="$1"; else skipped="$skipped; $1"; fi; }
 
 lean_files=$(find LeanAID App -name '*.lean' | sort)
 core_files=$(find LeanAID/Core -name '*.lean' | sort)
@@ -118,6 +125,7 @@ if [ -d vendor/oref0/lib ]; then
   fi
 else
   echo "check.sh: vendor/oref0 missing, finding reproductions skipped"
+  skip "finding reproductions (F-04, F-11, F-12)"
 fi
 # Targeted differential cases: oref0 against aid-lean on the hand-made inputs that reach the
 # branches the random difftests miss (docs/COVERAGE.md). No network, about 1 s.
@@ -131,6 +139,7 @@ if [ -d vendor/oref0/lib ] && [ -x .lake/build/bin/aid-lean ]; then
   done
 else
   echo "check.sh: vendor/oref0 or .lake/build/bin/aid-lean missing, targeted cases skipped"
+  skip "targeted cases against oref0"
 fi
 # The corrected version (docs/FIXED.md): the targeted cases and the finding inputs through
 # oref0, the patched copy of oref0 (scripts/fixes/apply.sh) and `aid-lean --fixed`. Runs only if
@@ -145,13 +154,24 @@ if [ -d scripts/fixes/out/oref0-fixed/lib ] && [ -x .lake/build/bin/aid-lean ]; 
   done
 else
   echo "check.sh: scripts/fixes/out/oref0-fixed missing (bash scripts/fixes/apply.sh), --fixed cases skipped"
+  skip "--fixed cases against the patched oref0"
 fi
 # What --safe refuses (docs/DESIGN.md), one case per check, including the date-range boundary
 if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
   bash scripts/safe-test.sh || { echo "check.sh: --safe regression cases fail"; exit 1; }
+else
+  echo "check.sh: vendor/oref0/examples or .lake/build/bin/aid-lean missing, --safe regression cases skipped"
+  skip "--safe regression cases (scripts/safe-test.sh)"
 fi
 # How --currentTime is read (App/Main.lean, `currentTimeOf`), compared with oref0 if installed
 if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
   bash scripts/current-time-test.sh || { echo "check.sh: --currentTime regression cases fail"; exit 1; }
+else
+  echo "check.sh: vendor/oref0/examples or .lake/build/bin/aid-lean missing, --currentTime regression cases skipped"
+  skip "--currentTime regression cases (scripts/current-time-test.sh)"
 fi
-echo "check.sh: OK"
+if [ $nskipped -eq 0 ]; then
+  echo "check.sh: OK"
+else
+  echo "check.sh: OK for the checks that ran; $nskipped skipped (see the lines above and README, \"Compare with oref0\"): $skipped"
+fi
