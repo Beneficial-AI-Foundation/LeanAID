@@ -9,6 +9,7 @@
     aid-lean serve [--fixed]  (JSON lines on stdin: IOB and determine-basal; see App/Serve.lean)
     aid-lean batch <cases.jsonl> [--fixed | --fixed-triggers]
     aid-lean iob-batch <cases.jsonl> [--fixed]  (IOB, meal history, basal lookups; see App/IobBatch.lean)
+    aid-lean --help | -h | help,  aid-lean determine-basal --help,  aid-lean --version
 
   `--fixed` (not in oref0) runs the corrected version of `LeanAID/Fixed` instead of the
   faithful translation: `determineBasalFixed` (fixes of F-04, F-11, F-12, F-23) and
@@ -23,6 +24,14 @@
   data with carbs has a `lastCarbTime` (FINDINGS F-06) and that meal data with COB has
   positive carbs (F-23; this check is not in oref0), and refuses otherwise
   (exit code 2). This shell is not verified.
+
+  determine-basal, batch, serve and iob-batch first print one line on standard error saying
+  that this is a research artifact, not for dosing insulin (`notForDosing`); if standard error
+  cannot be written, the line is left out and the command goes on. Standard output is
+  unchanged and keeps oref0's JSON format (oref0 itself writes diagnostics to standard error).
+  An option that takes a value (`--meal F`, ...) refuses another option as its value, so that
+  a forgotten file name cannot swallow `--safe`. A failure to write standard output gives
+  exit code 1.
 
   RESEARCH ARTIFACT. NOT FOR DOSING INSULIN.
 -/
@@ -64,6 +73,44 @@ def localZone (nowMs : Int) : IO (Int × String) := do
     pure (offSec / 60, name)
   catch _ => pure (0, "Coordinated Universal Time")
 
+/-- One line on standard error before every command that prints a dose. Standard output keeps
+    oref0's format, so the difference tests are unchanged. -/
+def notForDosing : String :=
+  "aid-lean: research artifact, not a medical device: do not use its output to dose insulin."
+
+/-- A line on standard error that must not stop the command. If standard error cannot be
+    written (closed, a full disk), the decision on standard output still comes, as it did
+    before these lines were added. -/
+def note (line : String) : IO Unit :=
+  try IO.eprintln line catch _ => pure ()
+
+/-- `aid-lean --version`. The repository has no release version yet. -/
+def versionLine : String :=
+  "aid-lean (LeanAID), a Lean translation of oref0 0.7.1 (commit 88cf032), no release version yet. Research artifact, not for dosing insulin."
+
+def dbUsage : String :=
+  "usage: aid-lean determine-basal <iob.json> <currenttemp.json> <glucose.json> <profile.json> [<autosens.json>] [<meal.json>] [--auto-sens F] [--meal F] [--reservoir F] [--currentTime T] [--microbolus] [--safe] [--fixed]\n" ++
+  "  -a, -m, -r, -c: short forms of --auto-sens, --meal, --reservoir, --currentTime\n" ++
+  "  --microbolus: only if a folder named autotune exists in the current folder (oref0 checks for any file of that name)\n" ++
+  "  --safe: refuse input outside the validity checks (exit 2); --fixed: the corrected version, docs/FIXED.md\n" ++
+  "Research artifact. Not for dosing insulin."
+
+def usage : String :=
+  "usage: aid-lean determine-basal <iob.json> <currenttemp.json> <glucose.json> <profile.json> [<autosens.json>] [<meal.json>] [options]\n" ++
+  "       aid-lean selftest\n       aid-lean serve [--fixed]\n       aid-lean batch <cases.jsonl> [--fixed | --fixed-triggers]\n" ++
+  "       aid-lean iob-batch <cases.jsonl> [--fixed]\n       aid-lean --help | --version | determine-basal --help\n" ++
+  "(--fixed: the corrected version, docs/FIXED.md)\nResearch artifact. Not for dosing insulin."
+
+/-- Flush standard output. Lean flushes it at exit and ignores a failure there, so a full disk
+    or a closed output would leave an empty or cut file and exit code 0. -/
+def flushStdout : IO Bool := do
+  try
+    (← IO.getStdout).flush
+    pure true
+  catch e =>
+    IO.eprintln s!"aid-lean: could not write the output: {e}"
+    pure false
+
 structure Opts where
   positional : Array String := #[]
   autosens : Option String := none
@@ -73,23 +120,44 @@ structure Opts where
   microbolus : Bool := false
   safe : Bool := false
   fixed : Bool := false
+  help : Bool := false
+
+/-- The options of `determine-basal`. -/
+def optionNames : List String :=
+  ["--auto-sens", "-a", "--meal", "-m", "--reservoir", "-r", "--currentTime", "-c",
+   "--microbolus", "--safe", "--fixed", "--help", "-h"]
+
+/-- The value of an option that takes one: the next argument, unless there is none or it is
+    itself an option. Without this check `--meal --safe` read "--safe" as the meal file, which
+    then could not be read and was ignored, so the input was not checked. -/
+def optValue (opt : String) : List String → Except String (String × List String)
+  | v :: rest =>
+    if optionNames.contains v then .error s!"{opt} needs a value, but the next argument is the option {v}"
+    else .ok (v, rest)
+  | [] => .error s!"{opt} needs a value"
 
 partial def parseOpts (args : List String) (o : Opts := {}) : Except String Opts :=
   match args with
   | [] => .ok o
-  | "--auto-sens" :: f :: rest => parseOpts rest { o with autosens := some f }
-  | "-a" :: f :: rest => parseOpts rest { o with autosens := some f }
-  | "--meal" :: f :: rest => parseOpts rest { o with meal := some f }
-  | "-m" :: f :: rest => parseOpts rest { o with meal := some f }
-  | "--reservoir" :: f :: rest => parseOpts rest { o with reservoir := some f }
-  | "-r" :: f :: rest => parseOpts rest { o with reservoir := some f }
-  | "--currentTime" :: t :: rest => parseOpts rest { o with currentTime := some t }
-  | "-c" :: t :: rest => parseOpts rest { o with currentTime := some t }
-  | "--microbolus" :: rest => parseOpts rest { o with microbolus := true }
-  | "--safe" :: rest => parseOpts rest { o with safe := true }
-  | "--fixed" :: rest => parseOpts rest { o with fixed := true }
-  | a :: rest => if a.startsWith "-" then .error s!"Unknown argument: {a}" else
-      parseOpts rest { o with positional := o.positional.push a }
+  | a :: rest =>
+    if a == "--auto-sens" || a == "-a" then do
+      let (f, rest) ← optValue a rest
+      parseOpts rest { o with autosens := some f }
+    else if a == "--meal" || a == "-m" then do
+      let (f, rest) ← optValue a rest
+      parseOpts rest { o with meal := some f }
+    else if a == "--reservoir" || a == "-r" then do
+      let (f, rest) ← optValue a rest
+      parseOpts rest { o with reservoir := some f }
+    else if a == "--currentTime" || a == "-c" then do
+      let (t, rest) ← optValue a rest
+      parseOpts rest { o with currentTime := some t }
+    else if a == "--microbolus" then parseOpts rest { o with microbolus := true }
+    else if a == "--safe" then parseOpts rest { o with safe := true }
+    else if a == "--fixed" then parseOpts rest { o with fixed := true }
+    else if a == "--help" || a == "-h" then parseOpts rest { o with help := true }
+    else if a.startsWith "-" then .error s!"Unknown argument: {a}"
+    else parseOpts rest { o with positional := o.positional.push a }
 
 /-- The value of `--currentTime` as `oref0-determine-basal` reads it (yargs, then
     `new Date(x)`), for the forms supported here. `tz` is the offset in minutes used for a
@@ -148,9 +216,13 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
   let o ← match parseOpts args with
     | .ok o => pure o
     | .error e => IO.eprintln e; return 1
+  if o.help then
+    IO.println dbUsage
+    return 0
   if o.positional.size < 4 || o.positional.size > 6 then
-    IO.eprintln "usage: aid-lean determine-basal <iob.json> <currenttemp.json> <glucose.json> <profile.json> [<autosens.json>] [<meal.json>] [--auto-sens F] [--meal F] [--reservoir F] [--currentTime T] [--microbolus] [--safe] [--fixed]"
+    IO.eprintln dbUsage
     return 1
+  note notForDosing
   let autosensFile := o.autosens <|> o.positional[4]?
   let mealFile := o.meal <|> o.positional[5]?
   -- the clock
@@ -196,6 +268,10 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
       try pure (.str (← IO.FS.readFile f))
       catch _ => pure .null
   let microbolus ← if o.microbolus then System.FilePath.isDir "autotune" else pure false
+  -- oref0-determine-basal checks for a file of any kind named autotune (fs.existsSync) and
+  -- also warns on standard error
+  if o.microbolus && !microbolus then
+    note "aid-lean: --microbolus has no effect: there is no folder named autotune in the current folder (oref0 has a similar check: microboluses need autotune to have run)"
   let inp : DBInputs :=
     { glucose_status := some gs, currenttemp := some (currentTempOf ctj), iob_data := some (iobInputOf ioj tz),
       profile := some (profileOf prj), autosens_data := autosens, meal_data := some meal,
@@ -344,17 +420,25 @@ def selftest : IO UInt32 := do
 
 end App
 
+/-- The commands that print doses first print `App.notForDosing` on standard error. -/
+def doses (cmd : IO UInt32) : IO UInt32 := do
+  App.note App.notForDosing
+  cmd
+
 def main (args : List String) : IO UInt32 := do
-  match args with
-  | "determine-basal" :: rest => App.determineBasalCmd rest
-  | ["selftest"] => App.selftest
-  | ["batch", f] => App.batch f
-  | ["batch", f, "--fixed"] => App.batch f .fixed
-  | ["batch", f, "--fixed-triggers"] => App.batch f .fixedTriggers
-  | ["serve"] => App.Serve.serve
-  | ["serve", "--fixed"] => App.Serve.serve true
-  | ["iob-batch", f] => App.IobBatch.batch f
-  | ["iob-batch", f, "--fixed"] => App.IobBatch.batch f true
-  | _ =>
-    IO.eprintln "usage: aid-lean determine-basal <iob.json> <currenttemp.json> <glucose.json> <profile.json> [<autosens.json>] [<meal.json>] [options]\n       aid-lean selftest\n       aid-lean serve [--fixed]\n       aid-lean batch <cases.jsonl> [--fixed | --fixed-triggers]\n       aid-lean iob-batch <cases.jsonl> [--fixed]\n(--fixed: the corrected version, docs/FIXED.md)\nResearch artifact. Not for dosing insulin."
-    return 1
+  let rc ← match args with
+    | "determine-basal" :: rest => App.determineBasalCmd rest
+    | ["selftest"] => App.selftest
+    | ["batch", f] => doses (App.batch f)
+    | ["batch", f, "--fixed"] => doses (App.batch f .fixed)
+    | ["batch", f, "--fixed-triggers"] => doses (App.batch f .fixedTriggers)
+    | ["serve"] => doses App.Serve.serve
+    | ["serve", "--fixed"] => doses (App.Serve.serve true)
+    | ["iob-batch", f] => doses (App.IobBatch.batch f)
+    | ["iob-batch", f, "--fixed"] => doses (App.IobBatch.batch f true)
+    | ["--help"] | ["-h"] | ["help"] => do IO.println App.usage; pure 0
+    | ["--version"] => do IO.println App.versionLine; pure 0
+    | _ => do IO.eprintln App.usage; pure 1
+  -- a decision or a count that could not be written must not look like success
+  if !(← App.flushStdout) && rc == 0 then return 1
+  return rc

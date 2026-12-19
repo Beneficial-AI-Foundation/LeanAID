@@ -185,6 +185,39 @@ TZ=UTC node scripts/fixes/test.js                    # oref0's tests and the fin
 
 Without `--fixed`, `aid-lean` is the faithful translation and nothing changes.
 
+## Commands
+
+The commands that print doses (`determine-basal`, `batch`, `serve`, `iob-batch`) first print
+one line on standard error: `aid-lean: research artifact, not a medical device: do not use
+its output to dose insulin.` If standard error cannot be written, the line is left out and
+the command goes on. Standard output keeps oref0's JSON format (item 2 at the top of this
+file says where the two can still differ); oref0 itself writes diagnostics to standard error.
+
+| command | what it does |
+|---|---|
+| `determine-basal <iob> <currenttemp> <glucose> <profile> [<autosens>] [<meal>] [options]` | one decision, as `oref0-determine-basal` |
+| `selftest` | replays oref0's test cases (148) |
+| `batch <cases.jsonl> [--fixed \| --fixed-triggers]` | one decision per input line, a JSON object with `iob`, `currenttemp`, `glucose`, `profile`, optional `autosens` and `meal`, `microBolusAllowed` and `currentTime` (epoch ms); time zone UTC; used by `scripts/difftest/` |
+| `serve [--fixed]` | one JSON line in and one out per 5-minute step, insulin on board from pump history and the decision; used by `sim/`; the fields are listed in `App/Serve.lean` |
+| `iob-batch <cases.jsonl> [--fixed]` | insulin on board, meal history and basal lookups per input line; used by `scripts/difftest/iob.js`; the fields are listed in `App/IobBatch.lean` |
+| `--help`, `-h`, `help`, `determine-basal --help`, `--version` | the usage or the version, on standard output |
+
+Options of `determine-basal`: `--auto-sens F` (`-a`), `--meal F` (`-m`), `--reservoir F`
+(`-r`) and `--currentTime T` (`-c`); the autosens and meal files can also be given as the
+fifth and sixth file. An option that takes a value refuses another option in its place:
+`--meal --safe` is an error, not a meal file named `--safe` (a file with such a name can be
+given as `./--safe`). `--microbolus` allows microboluses only if a folder named `autotune`
+exists in the current folder; otherwise `aid-lean` says so on standard error and gives none.
+`oref0-determine-basal` has a similar check (`bin/oref0-determine-basal.js`), which also
+accepts a file named `autotune`. `--safe` and `--fixed` are described above.
+
+Exit codes of `determine-basal`: 0 when it prints a decision, and also when the algorithm
+itself returns an error (the message goes to standard error and nothing to standard output,
+as with `oref0-determine-basal`); 0 for `--help`; 1 for a wrong command line, one of the four
+required files that cannot be read or parsed, a `--currentTime` that cannot be read or lies
+outside JavaScript's date range, no glucose reading, or output that cannot be written; 2 when
+`--safe` refuses the input.
+
 ## Limits
 
 - The proofs are about what the algorithm decides, not about a patient's glucose.
