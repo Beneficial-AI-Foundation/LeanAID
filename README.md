@@ -151,9 +151,10 @@ are read, and the cases where `aid-lean` and oref0 still differ, are in
 from, has no date, a missing maximum-basal setting or other settings outside the validity
 checks (V0-V10, [docs/DESIGN.md](docs/DESIGN.md)), carbs without a meal time, COB without positive
 carbs (F-23), a profile without a numeric `dia` (F-31), an `--auto-sens` or
-`--meal` file it cannot read or parse, or a `null` or wrongly typed value in a field the model reads (also with `--fixed`, although the corrected version handles the
+`--meal` file it cannot read or parse, a `null` or wrongly typed value in a field the model reads,
+a key that appears twice in an object, or a number too large for a double (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
-wrongly typed values (D4) and where a division by zero is reached (D1, F-17: same rate,
+wrongly typed values (D4), numbers too large for a double (D2) and where a division by zero is reached (D1, F-17: same rate,
 different prediction curves).
 
 ## The corrected version (`--fixed`)
@@ -206,17 +207,18 @@ Options of `determine-basal`: `--auto-sens F` (`-a`), `--meal F` (`-m`), `--rese
 (`-r`) and `--currentTime T` (`-c`); the autosens and meal files can also be given as the
 fifth and sixth file. An option that takes a value refuses another option in its place:
 `--meal --safe` is an error, not a meal file named `--safe` (a file with such a name can be
-given as `./--safe`). `--microbolus` allows microboluses only if a folder named `autotune`
-exists in the current folder; otherwise `aid-lean` says so on standard error and gives none.
-`oref0-determine-basal` has a similar check (`bin/oref0-determine-basal.js`), which also
-accepts a file named `autotune`. `--safe` and `--fixed` are described above.
+given as `./--safe`). `--microbolus` allows microboluses only if something named `autotune`
+(a folder or a file) exists in the current folder, as `oref0-determine-basal` checks
+(`bin/oref0-determine-basal.js`); otherwise `aid-lean` says so on standard error and gives none. `--safe` and `--fixed` are described above.
 
 Exit codes of `determine-basal`: 0 when it prints a decision, and also when the algorithm
 itself returns an error (the message goes to standard error and nothing to standard output,
 as with `oref0-determine-basal`); 0 for `--help`; 1 for a wrong command line, one of the four
 required files that cannot be read or parsed, a `--currentTime` that cannot be read or lies
-outside JavaScript's date range, no glucose reading, or output that cannot be written; 2 when
-`--safe` refuses the input.
+outside JavaScript's date range, no glucose reading, or output that cannot be written (the
+message then starts with `aid-lean:`); 2 when `--safe` refuses the input. Input files are read as
+`JSON.parse` reads them: a repeated key keeps its last value, and the four required files may
+start with a byte-order mark ([docs/DESIGN.md](docs/DESIGN.md), after the table of differences).
 
 ## Limits
 

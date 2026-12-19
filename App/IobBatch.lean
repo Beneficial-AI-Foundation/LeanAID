@@ -101,7 +101,7 @@ def batch (path : String) (fixed : Bool := false) : IO UInt32 := do
     | fuel + 1 =>
       let line ← h.getLine
       if line.isEmpty then pure () else
-      match Json.parse line with
+      match JsonParse.parseLine line with
       | .ok j => out.putStrLn (step j fixed)
       | .error e => out.putStrLn s!"{JsonOut.obj [("parseError", some (JsonOut.str e))]}"
       loop fuel

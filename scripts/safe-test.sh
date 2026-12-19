@@ -39,6 +39,16 @@ save('g_nullentry.json', [None] + g[1:])
 # issue #11: a huge negative exponent used to panic aid-lean; the value rounds to 0, as in
 # JSON.parse, and --safe then refuses the profile (sens 0 is outside the valid domain)
 open(os.path.join(d, 'p_tinyexp.json'), 'w').write(json.dumps({**p, 'sens': 12345}).replace('12345', '4e-20000000000'))
+# issue #19: a byte-order mark before the profile, which Node's require skips (oref0 reads the
+# profile with require), and before the meal file, which JSON.parse refuses (oref0 reads the meal
+# file with JSON.parse and carries on without it)
+open(os.path.join(d, 'p_bom.json'), 'w', encoding='utf-8-sig').write(json.dumps(p))
+open(os.path.join(d, 'm_bom.json'), 'w', encoding='utf-8-sig').write(json.dumps(m))
+# issue #20: a key twice in the profile; JSON.parse keeps the last value
+open(os.path.join(d, 'p_dup.json'), 'w').write(json.dumps(p)[:-1] + ', "current_basal": 0.5}')
+# issue #21: glucose values beyond the largest double, which JSON.parse reads as Infinity
+for n, v in (('g_big', '1e400'), ('g_hugeexp', '1e100000')):
+    open(os.path.join(d, n + '.json'), 'w').write(json.dumps([{**g[0], 'glucose': 12345}] + g[1:]).replace('12345', v, 1))
 EOF
 
 fail=0
@@ -67,6 +77,11 @@ run 2 "meal null (LA-02)"                   "${base[@]}" glucose.json profile.js
 run 2 "autosens null (LA-02)"               "${base[@]}" glucose.json profile.json --auto-sens null_autosens.json
 run 2 "profile a number (LA-02)"            "${base[@]}" glucose.json scalar_profile.json
 run 2 "glucose entry null (LA-02)"          "${base[@]}" g_nullentry.json profile.json
+run 0 "profile with a byte-order mark (#19)" "${base[@]}" glucose.json p_bom.json
+run 2 "meal with a byte-order mark (#19)"    "${base[@]}" glucose.json profile.json --meal m_bom.json
+run 2 "a key twice in the profile (#20)"     "${base[@]}" glucose.json p_dup.json
+run 2 "glucose 1e400 (#21)"                  "${base[@]}" g_big.json profile.json
+run 2 "glucose 1e100000, read at once (#21)" "${base[@]}" g_hugeexp.json profile.json
 
 # --currentTime (docs/DESIGN.md, "Time"): epoch milliseconds, as oref0's examples/example.sh
 # passes it, must decide exactly as the same time given as an ISO date; an unreadable time
@@ -84,5 +99,18 @@ if [ "$got" -ne 1 ]; then echo "safe-test: FAIL --currentTime with hour 31 (LA-0
 ct 2018-06-01T24:00:00Z >/dev/null; got=$?
 if [ "$got" -ne 0 ]; then echo "safe-test: FAIL --currentTime 24:00:00 (valid in JavaScript): exit $got, expected 0"; fail=1; fi
 
-[ $fail -eq 0 ] && echo "safe-test: 23/23 cases as expected"
+# issue #22: a JSON line that is not an object is a parse error in serve, batch and iob-batch
+printf '[1]\n' > "$dir/notobj.jsonl"
+for out in "$(printf '[1]\n"x"\n5\n' | "$B" serve 2>/dev/null)" "$("$B" batch "$dir/notobj.jsonl" 2>/dev/null)" "$("$B" iob-batch "$dir/notobj.jsonl" 2>/dev/null)"; do
+  if [ -n "$(echo "$out" | grep -v '^{"parseError":"expected a JSON object"}$')" ]; then
+    echo "safe-test: FAIL a JSON line that is not an object (#22): $out" | head -c 300; echo; fail=1
+  fi
+done
+# issue #16: an input error is reported as "aid-lean: ...", exit 1, not as an uncaught exception
+err=$("$B" determine-basal "$dir/nonexistent.json" "$dir/temp_basal.json" "$dir/glucose.json" "$dir/profile.json" 2>&1 >/dev/null); got=$?
+if [ "$got" -ne 1 ] || echo "$err" | grep -q 'uncaught exception' || ! echo "$err" | grep -q '^aid-lean: no such file'; then
+  echo "safe-test: FAIL missing input file (#16): exit $got, $err"; fail=1
+fi
+
+[ $fail -eq 0 ] && echo "safe-test: 30/30 cases as expected"
 exit $fail

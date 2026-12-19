@@ -22,8 +22,10 @@
   has no `null` or wrongly typed value in a field the model reads (docs/DESIGN.md, D4), that
   it is valid in the sense of the safety theorems (`LeanAID.validInputB`) and that meal
   data with carbs has a `lastCarbTime` (FINDINGS F-06) and that meal data with COB has
-  positive carbs (F-23; this check is not in oref0), and refuses otherwise
-  (exit code 2). This shell is not verified.
+  positive carbs (F-23; this check is not in oref0), among the other checks listed in
+  docs/DESIGN.md ("What `aid-lean --safe` rejects"), and refuses otherwise (exit code 2).
+  Input files are read by `App.JsonParse` as `JSON.parse` reads them. This shell is not
+  verified.
 
   determine-basal, batch, serve and iob-batch first print one line on standard error saying
   that this is a research artifact, not for dosing insulin (`notForDosing`); if standard error
@@ -51,11 +53,18 @@ open Lean LeanAID LeanAID.Conformance
 
 namespace App
 
-def readJson (path : String) : IO Json := do
+/-- A JSON file, read as `JSON.parse` reads it (App/JsonParse.lean), with the keys that
+    appear twice in one of its objects. With `bom`, a leading byte-order mark is skipped, as
+    Node's `require` does for the four files oref0-determine-basal loads with it (issue #19);
+    the meal and autosens files are read with `JSON.parse`, which refuses the mark. -/
+def readJsonD (path : String) (bom : Bool := false) : IO (Json × Array String) := do
   let s ← IO.FS.readFile path
-  match Json.parse s with
-  | .ok j => pure j
+  match JsonParse.parse s bom with
+  | .ok r => pure r
   | .error e => throw (IO.userError s!"Could not parse input data: {path}: {e}")
+
+def readJson (path : String) (bom : Bool := false) : IO Json :=
+  return (← readJsonD path bom).1
 
 /-- Local time zone: offset in minutes and the name JavaScript prints. -/
 def localZone (nowMs : Int) : IO (Int × String) := do
@@ -91,7 +100,7 @@ def versionLine : String :=
 def dbUsage : String :=
   "usage: aid-lean determine-basal <iob.json> <currenttemp.json> <glucose.json> <profile.json> [<autosens.json>] [<meal.json>] [--auto-sens F] [--meal F] [--reservoir F] [--currentTime T] [--microbolus] [--safe] [--fixed]\n" ++
   "  -a, -m, -r, -c: short forms of --auto-sens, --meal, --reservoir, --currentTime\n" ++
-  "  --microbolus: only if a folder named autotune exists in the current folder (oref0 checks for any file of that name)\n" ++
+  "  --microbolus: only if something named autotune (a folder or a file) exists in the current folder, as in oref0\n" ++
   "  --safe: refuse input outside the validity checks (exit 2); --fixed: the corrected version, docs/FIXED.md\n" ++
   "Research artifact. Not for dosing insulin."
 
@@ -241,10 +250,10 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
       | _, _ => throw (IO.userError s!"Could not parse --currentTime {t}: give epoch milliseconds or an ISO date such as 2018-06-02T07:25:00Z")
     | none => pure wallNow
   let (tz, tzName) ← localZone now
-  let ioj ← readJson o.positional[0]!
-  let ctj ← readJson o.positional[1]!
-  let glj ← readJson o.positional[2]!
-  let prj ← readJson o.positional[3]!
+  let (ioj, iobDups) ← readJsonD o.positional[0]! true
+  let (ctj, ctDups) ← readJsonD o.positional[1]! true
+  let (glj, glDups) ← readJsonD o.positional[2]! true
+  let (prj, prDups) ← readJsonD o.positional[3]! true
   let entries := match glj with
     | .arr a => a.toList.map (entryOf · tz)
     | _ => []
@@ -267,11 +276,11 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
     | some f => do
       try pure (.str (← IO.FS.readFile f))
       catch _ => pure .null
-  let microbolus ← if o.microbolus then System.FilePath.isDir "autotune" else pure false
-  -- oref0-determine-basal checks for a file of any kind named autotune (fs.existsSync) and
-  -- also warns on standard error
+  -- as oref0-determine-basal: `fs.existsSync("autotune")`, a file or folder of that name; it
+  -- also warns on standard error when there is none
+  let microbolus ← if o.microbolus then System.FilePath.pathExists "autotune" else pure false
   if o.microbolus && !microbolus then
-    note "aid-lean: --microbolus has no effect: there is no folder named autotune in the current folder (oref0 has a similar check: microboluses need autotune to have run)"
+    note "aid-lean: --microbolus has no effect: nothing named autotune in the current folder (as in oref0: microboluses need autotune to have run)"
   let inp : DBInputs :=
     { glucose_status := some gs, currenttemp := some (currentTempOf ctj), iob_data := some (iobInputOf ioj tz),
       profile := some (profileOf prj), autosens_data := autosens, meal_data := some meal,
@@ -282,11 +291,21 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
     -- of an unexpected JSON type (D4), (1) profile/autosens outside V0-V10,
     -- (2) carbs without lastCarbTime (F-06), (3) a glucose reading without a finite date (F-11),
     -- (4) COB without positive carbs (F-23), (5) a profile without a numeric dia (F-31),
-    -- (6) a named autosens or meal file that cannot be read or parsed
-    let optJson (f : Option String) : IO (Option Json) := match f with
+    -- (6) a named autosens or meal file that cannot be read or parsed, (7) a key that
+    -- appears twice in an object (issue #20), (8) a number too large for a double (#21)
+    let optJson (f : Option String) : IO (Option (Json × Array String)) := match f with
       | none => pure none
-      | some f => do try pure (some (← readJson f)) catch _ => pure none
-    let typeBad := typeIssues ioj ctj glj prj (← optJson autosensFile) (← optJson mealFile)
+      | some f => do try pure (some (← readJsonD f)) catch _ => pure none
+    let asj ← optJson autosensFile
+    let mlj ← optJson mealFile
+    let typeBad := typeIssues ioj ctj glj prj (asj.map (·.1)) (mlj.map (·.1))
+    let named : List (String × Json × Array String) :=
+      [("iob", ioj, iobDups), ("currenttemp", ctj, ctDups), ("glucose", glj, glDups), ("profile", prj, prDups)] ++
+      (match asj with | some (j, d) => [("autosens", j, d)] | none => []) ++
+      (match mlj with | some (j, d) => [("meal", j, d)] | none => [])
+    let dupBad := named.filterMap fun (w, _, d) =>
+      if d.isEmpty then none else some s!"{w} ({", ".intercalate (d.toList.map (·.quote))})"
+    let bigBad := named.filterMap fun (w, j, _) => if JsonParse.outOfRange j then some w else none
     -- (6) an autosens or meal file that was named but cannot be read or parsed. oref0 then
     -- carries on without it (autosens ratio 1, no meal data), and so does aid-lean without
     -- --safe; with --safe a file the user named must be usable.
@@ -297,6 +316,10 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
         catch _ => pure [s!"{what} file {f} cannot be read or parsed (oref0 would carry on without it)"]
     let fileBad := (← unreadable "autosens" autosensFile) ++ (← unreadable "meal" mealFile)
     let reasons : List String := fileBad ++
+      (if dupBad.isEmpty then [] else
+        [s!"a key appears twice in an object, and JavaScript keeps the last value: {"; ".intercalate dupBad}"]) ++
+      (if bigBad.isEmpty then [] else
+        [s!"a number too large for a double, which JavaScript reads as Infinity (D2): {", ".intercalate bigBad}"]) ++
       (if typeBad.isEmpty then [] else
         [s!"null or wrongly typed values, which JavaScript reads differently (D4): {", ".intercalate typeBad}"]) ++
       (if validInputB inp then [] else ["profile or autosens outside the valid domain (V0-V10)"]) ++
@@ -378,7 +401,7 @@ def batch (path : String) (mode : BatchMode := .oref0) : IO UInt32 := do
     | fuel + 1 =>
       let line ← h.getLine
       if line.isEmpty then pure () else
-      match Json.parse line with
+      match JsonParse.parseLine line with
       | .ok j => out.putStrLn (batchCase j mode)
       | .error e => out.putStrLn s!"{JsonOut.obj [("parseError", some (JsonOut.str e))]}"
       loop fuel
@@ -426,7 +449,9 @@ def doses (cmd : IO UInt32) : IO UInt32 := do
   cmd
 
 def main (args : List String) : IO UInt32 := do
-  let rc ← match args with
+  -- an error (a file that cannot be read, input that cannot be parsed) is reported as
+  -- "aid-lean: ..." with exit code 1, not as Lean's "uncaught exception: ..." (issue #16)
+  let rc ← try (match args with
     | "determine-basal" :: rest => App.determineBasalCmd rest
     | ["selftest"] => App.selftest
     | ["batch", f] => doses (App.batch f)
@@ -438,7 +463,8 @@ def main (args : List String) : IO UInt32 := do
     | ["iob-batch", f, "--fixed"] => doses (App.IobBatch.batch f true)
     | ["--help"] | ["-h"] | ["help"] => do IO.println App.usage; pure 0
     | ["--version"] => do IO.println App.versionLine; pure 0
-    | _ => do IO.eprintln App.usage; pure 1
+    | _ => do IO.eprintln App.usage; pure 1)
+    catch e => do App.note s!"aid-lean: {e}"; pure 1
   -- a decision or a count that could not be written must not look like success
   if !(← App.flushStdout) && rc == 0 then return 1
   return rc

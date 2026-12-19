@@ -7,6 +7,7 @@
   treated as missing (`undefined`); see docs/DESIGN.md (D4) for `null`.
 -/
 import Lean.Data.Json
+import App.JsonParse
 import LeanAID.Core.Step
 import LeanAID.Core.Glucose
 import LeanAID.Core.Iob

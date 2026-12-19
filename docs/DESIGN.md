@@ -78,7 +78,7 @@ propagate it, and `!==` distinguishes `undefined` from `NaN`; all of this is mod
 | id | difference | consequence |
 |---|---|---|
 | D1 | `x / 0` is `NaN` here, `±Infinity` in JavaScript | **not** only outside the valid domain: a valid profile with meal data whose `lastCarbTime` is 2 h after the decision time divides by zero in the COB prediction, and aid-lean's `predBGs` and reason then differ from oref0's (FINDINGS F-17; the rate agreed in the one case found) |
-| D2 | overflow to `±Infinity` is not modelled (values above ≈1.8·10³⁰⁸ keep growing) | none: oref0's values on valid input are far below |
+| D2 | overflow to `±Infinity` is not modelled (values above ≈1.8·10³⁰⁸ keep growing) | none for values computed from valid input, which stay far below. **Input numbers** beyond the largest double are a different matter: `JSON.parse` reads them as `±Infinity`, while aid-lean keeps them as exact numbers (a number of more than 400 digits before the point is clamped to ±10⁴⁰⁰, so that `1e100000` is read at once). A glucose value `1e400` then gives `"bg":1e+400` where oref0 prints `null` (issue #21; the rate agreed in the case reported). `--safe` refuses any such number in its input files (below), and the profile and autosens checks (V0–V10) do not limit glucose values |
 | D3 | `-0` is not modelled | unobservable in outputs (`-0` prints as `0`) |
 | D4 | JSON `null`, and any value of an unexpected JSON type, is read as `undefined` | **not** only for invalid input: `validInputB` runs after this conversion and cannot see it. JavaScript reads `null` as 0 in arithmetic, converts numeric strings, and treats any non-empty string as truthy. Examples on the test profile (BG 250 rising, SMB on): `maxSMBBasalMinutes: null` gives oref0 no microbolus and aid-lean 0.5 U; `"90"` gives oref0 1.4 U and aid-lean 0.5 U; `noisyCGMTargetMultiplier: null` with noise 2 at BG 45 gives oref0 a zero temp and aid-lean F-29's NaN rate; `"enableSMB_always": "false"` is true in oref0 and false in aid-lean. The random tests (R23) never produce such values. `--safe` refuses them (below) |
 | D5 | `Math.exp` | ECMAScript leaves `Math.exp` implementation-approximated, and V8's is not correctly rounded. Ours computes `exp(x)` for −128 ≤ x ≤ 0 to within 10⁻³⁵ **absolute** error (`Core/Exp.lean`, argued, not proved) and rounds that to the nearest double. That gives the correctly rounded result (except very near a rounding midpoint) only where `exp(x)` is well above 10⁻¹⁹, that is for x above about −43; for smaller x it is not correctly rounded and can be 0 where JavaScript's is not (`exp(−100)`: 0 here, 3.7·10⁻⁴⁴ in JavaScript, checked). oref0's arguments are at least −end/tau, which with the smallest allowed peak time (35 min) passes −43 only for `dia` above about 26 hours; the terms affected are then below 10⁻¹⁸ of the dose. **Tolerance:** for x above about −43, if V8's result is within 1 ulp of the true value (the documented accuracy of the fdlibm algorithm it uses; we did not verify V8's source), the two differ by at most 1 ulp of `exp(x)`. Below that no ulp bound holds (`exp(−100)` and `exp(−128)` are 0 here and about 3.7·10⁻⁴⁴ and 2.6·10⁻⁵⁶ in JavaScript, checked); the absolute difference stays below 10⁻¹⁸. oref0 only uses `exp` in the exponential insulin curves and rounds IOB and activity to 3–4 decimals, so a 1-ulp difference shows only if it moves a value across a rounding tie. Observed: no difference in 148 test calls and 100,000 differential cases |
@@ -203,6 +203,13 @@ the same rational; the equality is not proved, and `taylor_eq_horner_samples`
 use for DIA 5–8 h and peaks 55/75 min; `jsExp_eq_jsExpFast` proves the two equal, and
 as a `@[csimp]` lemma it makes compiled code use the table.
 
+The JSON reader (`App/JsonParse.lean`) otherwise reads files as oref0 does: a key that
+appears twice in an object keeps its last value, as in `JSON.parse` (Lean's own parser refuses
+such a file; issue #20), and a leading byte-order mark is skipped in the four files that
+`oref0-determine-basal` loads with Node's `require`, which skips it, but not in the meal and
+autosens files, which it reads with `JSON.parse`, which refuses it (issue #19). A line of
+`serve`, `batch` or `iob-batch` that is JSON but not an object is a parse error (issue #22).
+
 ## What `aid-lean --safe` rejects
 
 `aid-lean determine-basal … --safe` (not an oref0 option) refuses to produce a
@@ -217,11 +224,13 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 | the glucose status has no valid date after JavaScript's date clipping (`timeClip`, as the controller reads it) | a newest CGM entry without `date`, `display_time` or `dateString` (or with an unparsable one, or one beyond JavaScript's date range, ±8.64·10¹⁵ ms; tested in `scripts/safe-test.sh`); older undated entries are not checked, and oref0 skips them when it averages | F-11 (staleness check skipped; maximum rate on an old reading) |
 | meal data with truthy `mealCOB` and `carbs` missing or not positive | COB without carbs | F-23 (NaN `minGuardBG`; at low BG a zero temp with NaN duration) |
 | the profile has no numeric `dia` | a profile without `dia`, or with a non-numeric one | F-31 (IOB computed from that profile is 0; `determine-basal` does not read `dia` itself) |
+| a key appears twice in an object of one of the input files | e.g. two `current_basal` entries in the profile | `JSON.parse` (and aid-lean) keep the last value, which the person who wrote the file may not have meant (issue #20) |
+| a number in one of the input files is too large for a double (from 2¹⁰²⁴ − 2⁹⁷⁰ ≈ 1.8·10³⁰⁸ on) | e.g. `"glucose": 1e400` | D2: `JSON.parse` reads it as `±Infinity`, aid-lean does not (issue #21) |
 | a named `--auto-sens` or `--meal` file cannot be read or parsed | a missing, unreadable or malformed optional file | oref0 (and `aid-lean` without `--safe`) carries on without it, with autosens ratio 1 or no meal data, which the user who named the file probably did not intend |
 
 It does **not** reject: stale, noisy, flat or error-coded readings (oref0 handles these,
 and H5a proves the result does not increase insulin); IOB data, current temp or meal data
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
 possible in ways not listed above); a wrong clock. `--safe` is part of the unverified
-shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other six
-checks are not proved.
+shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other
+eight checks are not proved.

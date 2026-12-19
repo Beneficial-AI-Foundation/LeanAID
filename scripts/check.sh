@@ -23,6 +23,8 @@ fail=0
 # the checks that could not run, for the last line
 skipped=""
 nskipped=0
+# the paths among $@ that do not exist, for the skip messages (issue #16)
+missing() { local m=""; for p in "$@"; do [ -e "$p" ] || m="${m:+$m and }$p"; done; echo "$m"; }
 skip() { nskipped=$((nskipped+1)); if [ -z "$skipped" ]; then skipped="$1"; else skipped="$skipped; $1"; fi; }
 
 lean_files=$(find LeanAID App -name '*.lean' | sort)
@@ -124,7 +126,7 @@ if [ -d vendor/oref0/lib ]; then
     echo "check.sh: finding reproductions did not all give PRESENT against vendor/oref0"; exit 1
   fi
 else
-  echo "check.sh: vendor/oref0 missing, finding reproductions skipped"
+  echo "check.sh: $(missing vendor/oref0/lib) missing, finding reproductions skipped"
   skip "finding reproductions (F-04, F-11, F-12)"
 fi
 # Targeted differential cases: oref0 against aid-lean on the hand-made inputs that reach the
@@ -138,7 +140,7 @@ if [ -d vendor/oref0/lib ] && [ -x .lake/build/bin/aid-lean ]; then
     fi
   done
 else
-  echo "check.sh: vendor/oref0 or .lake/build/bin/aid-lean missing, targeted cases skipped"
+  echo "check.sh: $(missing vendor/oref0/lib .lake/build/bin/aid-lean) missing, targeted cases skipped"
   skip "targeted cases against oref0"
 fi
 # The corrected version (docs/FIXED.md): the targeted cases and the finding inputs through
@@ -153,21 +155,21 @@ if [ -d scripts/fixes/out/oref0-fixed/lib ] && [ -x .lake/build/bin/aid-lean ]; 
     fi
   done
 else
-  echo "check.sh: scripts/fixes/out/oref0-fixed missing (bash scripts/fixes/apply.sh), --fixed cases skipped"
+  echo "check.sh: $(missing scripts/fixes/out/oref0-fixed/lib .lake/build/bin/aid-lean) missing (bash scripts/fixes/apply.sh makes the patched oref0), --fixed cases skipped"
   skip "--fixed cases against the patched oref0"
 fi
 # What --safe refuses (docs/DESIGN.md), one case per check, including the date-range boundary
 if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
   bash scripts/safe-test.sh || { echo "check.sh: --safe regression cases fail"; exit 1; }
 else
-  echo "check.sh: vendor/oref0/examples or .lake/build/bin/aid-lean missing, --safe regression cases skipped"
+  echo "check.sh: $(missing vendor/oref0/examples .lake/build/bin/aid-lean) missing, --safe regression cases skipped"
   skip "--safe regression cases (scripts/safe-test.sh)"
 fi
 # How --currentTime is read (App/Main.lean, `currentTimeOf`), compared with oref0 if installed
 if [ -x .lake/build/bin/aid-lean ] && [ -d vendor/oref0/examples ]; then
   bash scripts/current-time-test.sh || { echo "check.sh: --currentTime regression cases fail"; exit 1; }
 else
-  echo "check.sh: vendor/oref0/examples or .lake/build/bin/aid-lean missing, --currentTime regression cases skipped"
+  echo "check.sh: $(missing vendor/oref0/examples .lake/build/bin/aid-lean) missing, --currentTime regression cases skipped"
   skip "--currentTime regression cases (scripts/current-time-test.sh)"
 fi
 if [ $nskipped -eq 0 ]; then

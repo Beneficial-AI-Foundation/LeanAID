@@ -134,7 +134,7 @@ partial def serve (fixed : Bool := false) : IO UInt32 := do
     let line ← inp.getLine
     if line.isEmpty then return
     if line.all Char.isWhitespace then loop else
-    match Json.parse line with
+    match JsonParse.parseLine line with
     | .ok j => out.putStrLn (step j fixed)
     | .error e => out.putStrLn (JsonOut.obj [("parseError", some (JsonOut.str e))])
     out.flush
