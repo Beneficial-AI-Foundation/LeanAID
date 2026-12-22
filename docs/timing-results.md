@@ -16,6 +16,11 @@ Here a cycle increases insulin if it issues a microbolus or a rate above the con
 rounded to the pump grid (`Increases`). A command that only shortens a running zero temp
 does not count.
 
+`mcRun` (`LeanAID/Conformance/MultiCycleRun.lean`) shows that these hypotheses and the
+other hypotheses in the tables below hold together in a run that doses. It is a legal run of
+24 cycles with seven positive temps, six microboluses and six zero temps, and `mcRun_hyps`
+proves every hypothesis for it. The cycle results are checked with `native_decide`.
+
 Nothing here is fit for dosing insulin.
 
 ## Main results
