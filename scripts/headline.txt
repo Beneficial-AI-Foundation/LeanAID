@@ -129,3 +129,4 @@ LeanAID.Proofs.exponential_after_dia
 LeanAID.Proofs.kept_temp_bound
 LeanAID.Proofs.kept_temp_example
 LeanAID.Proofs.r10_profile_min_bg_cex
+LeanAID.Proofs.safe_accepts_valid
