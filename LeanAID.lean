@@ -25,6 +25,7 @@ import LeanAID.Proofs.Formula
 import LeanAID.Proofs.LowFloor
 import LeanAID.Proofs.NoDia
 import LeanAID.Proofs.ValidCheck
+import LeanAID.Proofs.SafeCheck
 import LeanAID.Proofs.Lifted
 import LeanAID.Proofs.Increment
 import LeanAID.Proofs.KeptTemp

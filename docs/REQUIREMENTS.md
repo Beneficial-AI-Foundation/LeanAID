@@ -269,7 +269,9 @@ non-finite values, zero or negative sensitivity, etc.) shall not lead to an insu
 increase. *Sources:* CFR862 (b)(3)(iv). *Status:* **does not hold for oref0**: without
 `max_basal` it issues 5.9 U/h where the scheduled basal is 0.9 (F-12,
 `missing_max_basal_no_clamp`), and with carbs but no `lastCarbTime` a NaN rate (F-06).
-`aid-lean --safe` rejects such input with an error; the shell is not verified.
+`aid-lean --safe` rejects such input with an error. `safe_accepts_valid` proves that an input it accepts
+satisfies `ValidInput`, has a dated glucose status and a numeric `dia`, and has no carbs without a
+carb time and no COB without carbs; its checks on the JSON files and the JSON reader are not verified.
 
 **R15 – Pump state disagreement.** oref0's check at determine-basal.js lines 384–391:
 the controller cancels the temp (rate 0, duration 0, no microbolus) if (a) microboluses are

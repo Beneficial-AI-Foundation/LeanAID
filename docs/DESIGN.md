@@ -231,6 +231,14 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 It does **not** reject: stale, noisy, flat or error-coded readings (oref0 handles these,
 and H5a proves the result does not increase insulin); IOB data, current temp or meal data
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
-possible in ways not listed above); a wrong clock. `--safe` is part of the unverified
-shell; `validInputB` is proved sound for `ValidInput` (`validInputB_sound`), the other
-eight checks are not proved.
+possible in ways not listed above); a wrong clock.
+
+The five checks on the model input (`validInputB`, the carb time, the glucose date, COB
+without carbs, `dia`) are one pure function, `safeRefusals` (`LeanAID/Spec/SafeCheck.lean`),
+which `App/Main.lean` calls on the same `DBInputs` that it then decides.
+`safeRefusals_nil_iff` (`LeanAID/Proofs/SafeCheck.lean`) proves that it returns no refusal
+exactly when those five conditions hold, and `safe_accepts_valid` that the input then
+satisfies `ValidInput`, the hypothesis of the safety theorems. Not proved: the four checks
+on the JSON files (types, repeated keys, numbers too large for a double, unreadable
+optional files), the JSON reader that builds `DBInputs`, and the claim that `App/Main.lean`
+calls `safeRefusals` on the input it decides, which holds by reading the code.

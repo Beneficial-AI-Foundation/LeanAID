@@ -20,12 +20,13 @@
   `determine-basal` mirrors `bin/oref0-determine-basal.js`: the suggestion as JSON on
   stdout, or the error on stderr. `--safe` (not in oref0) first checks that the input
   has no `null` or wrongly typed value in a field the model reads (docs/DESIGN.md, D4), that
-  it is valid in the sense of the safety theorems (`LeanAID.validInputB`) and that meal
+  it is valid in the sense of the safety theorems (`LeanAID.safeRefusals`, which includes
+  `LeanAID.validInputB`; LeanAID/Proofs/SafeCheck.lean proves what it accepts) and that meal
   data with carbs has a `lastCarbTime` (FINDINGS F-06) and that meal data with COB has
   positive carbs (F-23; this check is not in oref0), among the other checks listed in
   docs/DESIGN.md ("What `aid-lean --safe` rejects"), and refuses otherwise (exit code 2).
-  Input files are read by `App.JsonParse` as `JSON.parse` reads them. This shell is not
-  verified.
+  Input files are read by `App.JsonParse` as `JSON.parse` reads them. The reader, the
+  checks on the JSON files and this shell are not verified.
 
   determine-basal, batch, serve and iob-batch first print one line on standard error saying
   that this is a research artifact, not for dosing insulin (`notForDosing`); if standard error
@@ -41,7 +42,7 @@ import App.Json
 import App.Serve
 import App.IobBatch
 import LeanAID.Core.JsonOut
-import LeanAID.Spec.ValidCheck
+import LeanAID.Spec.SafeCheck
 import LeanAID.Fixed.Combined
 import LeanAID.Conformance.Case
 import LeanAID.Conformance.Data.DetermineBasalData
@@ -322,20 +323,14 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
         [s!"a number too large for a double, which JavaScript reads as Infinity (D2): {", ".intercalate bigBad}"]) ++
       (if typeBad.isEmpty then [] else
         [s!"null or wrongly typed values, which JavaScript reads differently (D4): {", ".intercalate typeBad}"]) ++
-      (if validInputB inp then [] else ["profile or autosens outside the valid domain (V0-V10)"]) ++
-      (if !meal.carbs.truthyN || (match meal.lastCarbTime with | some (.fin _) => true | _ => false) then []
-       else ["meal data has carbs but no numeric lastCarbTime (F-06)"]) ++
-      -- the same date interpretation as the controller (DetermineBasal: timeClip gs.date.js):
-      -- a date beyond JavaScript's range (±8.64e15 ms) is invalid there too
-      (match DateFmt.timeClip gs.date.js with | .fin _ => [] | .nan => ["glucose reading has no valid date (F-11)"]) ++
-      -- determine-basal does not read `dia`, but insulin on board is computed from the same
-      -- profile; without a numeric `dia` oref0's IOB is 0 whatever was given (F-31).
-      (match (profileOf prj).dia with | some (.fin _) => [] | _ => ["profile has no numeric dia, so insulin on board computed from it is 0 (F-31)"]) ++
-      -- Not in oref0: oref0 computes `fractionCarbsLeft = mealCOB / carbs` without a check
-      -- (determine-basal.js:709). With COB and no positive carbs it is NaN or infinite, and at
-      -- low BG oref0 then issues rate 0 with a NaN duration (F-23).
-      (if !meal.mealCOB.truthyN || (match meal.carbs with | some (.fin c) => decide (0 < c) | _ => false) then []
-       else ["meal data has mealCOB but no positive carbs (F-23)"])
+      -- (1)-(5): the refusals decided on `inp` itself, the input decided below
+      -- (LeanAID/Spec/SafeCheck.lean; what an accepted input satisfies is proved in
+      -- LeanAID/Proofs/SafeCheck.lean, `safe_accepts_valid`). The glucose date is read as the
+      -- controller reads it (timeClip, so a date beyond ±8.64e15 ms is invalid there too);
+      -- `dia` is not read by determine-basal, but insulin on board is computed from the same
+      -- profile (F-31); COB without positive carbs is not checked by oref0, which then
+      -- computes `fractionCarbsLeft = mealCOB / carbs` as NaN or infinite (F-23).
+      (safeRefusals inp).map SafeRefusal.message
     if !reasons.isEmpty then
       IO.eprintln s!"aid-lean --safe: refusing input: {"; ".intercalate reasons}; no suggestion"
       return 2

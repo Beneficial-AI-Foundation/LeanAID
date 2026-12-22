@@ -54,11 +54,11 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs** about the decisions of the Lean translation: 391 theorems and
+4. **Machine-checked proofs** about the decisions of the Lean translation: 398 theorems and
    lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom`,
    `native_decide` and `decide +native` in every proof file, checks that every theorem in
    `LeanAID/Proofs`, `LeanAID/Fixed` and `LeanAID/Time` uses only Lean's three standard
-   axioms, and prints the axioms of the 123 headline theorems. For input that passes our validity checks they include
+   axioms, and prints the axioms of the 124 headline theorems. For input that passes our validity checks they include
    rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
    number stays within the maximum rate, up to half a pump step from rounding; when glucose is
    below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero
@@ -248,10 +248,13 @@ start with a byte-order mark ([docs/DESIGN.md](docs/DESIGN.md), after the table 
   microbolus minutes. There is no check on `dia`, `carb_ratio` or `curve`. With `min_bg` 30,
   oref0 sets 1.65 U/h at a glucose of 45 mg/dL on valid input (F-28). Clinical limits would
   have to be chosen by a clinician.
-- `--safe` and the JSON reader are not verified. `--safe` checks the input it decides with
-  `validInputB`, which is proved to imply the validity checks, but its other refusals have
-  no theorem. The JSON reader has no proof that it reads files as JavaScript's `JSON.parse`
-  does; that is tested only.
+- `--safe` is verified only in part. Its checks on the input it decides (the validity
+  checks, a dated newest reading, a numeric `dia`, carbs with a carb time, COB with carbs)
+  are one Lean function, and `safe_accepts_valid` proves that an input it accepts meets
+  them all, including the hypothesis of the safety theorems. Its checks on the JSON files
+  (`null` or wrongly typed values, repeated keys, numbers too large for a double) and the
+  JSON reader itself are not proved; that the reader reads files as JavaScript's
+  `JSON.parse` does is tested only.
 - The rest of `lib/` is not translated. Sensitivity detection (`determine-basal/autosens.js`),
   carbs on board (`meal/total.js`, `determine-basal/cob.js`) and autotune compute inputs to
   the dose decision; the Lean version takes their results as given, as oref0's command-line
