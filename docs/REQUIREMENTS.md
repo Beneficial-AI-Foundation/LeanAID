@@ -313,8 +313,14 @@ JavaScript gives ±Infinity (DESIGN D1), and valid input can reach one (F-17); t
 theorems cover finite rates only, so a JavaScript path through ±Infinity is not modelled.
 And the hypotheses of H2, H3 and H4 hold together on at least one valid input on which
 oref0 actually issues a microbolus, a zero temp or a rate (`microbolus_witness`,
-`low_glucose_suspend_54_witness`, `iob_at_max_witness`, kernel-checked); the pump-model
-results of `LeanAID/Time` have no such witness with more than one dosing cycle.
+`low_glucose_suspend_54_witness`, `iob_at_max_witness`, kernel-checked). The pump-model
+results of `LeanAID/Time` have such a witness over many dosing cycles: `mcRun`
+(`LeanAID/Conformance/MultiCycleRun.lean`) is a legal run of 24 cycles that meets every
+hypothesis of `p6_delivered_sched`, `rate_envelope`, `p4b_fail_safe`, `p5_gap`,
+`p1_true_age_head` and `low_glucose_pump` (`mcRun_hyps`). In it the Lean translation
+sets seven positive temps, six microboluses and six zero temps, and eleven cycles meet
+`LowCycle`. The cycle results are checked with `native_decide`, the configuration and the
+readings by the kernel. The run was not replayed against oref0 in JavaScript.
 
 **R16 – DIA lower bounds.** If the profile's `dia` is a number, IOB is computed with a
 duration of insulin action of at least 3 h, and at least 5 h for the exponential curves.
