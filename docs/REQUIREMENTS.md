@@ -294,10 +294,15 @@ the cancel request is clamped to that maximum: oref0's `setTempBasal(0, 0)` retu
 against values that oref0 computes itself: insulin on board (IOB, from `lib/iob`) and the
 glucose predictions (`eventualBG`, `minGuardBG`, `minPredBG`). No theorem says these values
 are right. R16 only bounds the duration of insulin action, R18 (to prove) would specify IOB,
-and nothing specifies the predictions. A wrong IOB or prediction moves the limits with it
-while every theorem stays true: a review found that setting the exponential IOB curve's
-contribution to 0, or raising `eventualBG` or `minGuardBG` by 100 mg/dL, leaves every safety
-proof building; only the conformance checks against oref0 catch it. That evidence is
+and nothing specifies the predictions. If oref0 counts IOB too low or predicts glucose too
+high, it can give more insulin than the correct values would allow, and every safety theorem
+stays true, because the theorems only relate the dose to oref0's own values. For example,
+R10 limits the rate when the computed `eventualBG` is below `min_bg`; if a wrong prediction
+puts it above, R10 asks for nothing. The maximum rate of R1 depends on the profile only. A
+review found that setting the exponential IOB curve's contribution to 0, or raising
+`eventualBG` or `minGuardBG` by 100 mg/dL, leaves every safety proof building. Only concrete
+checks catch it: the conformance checks against oref0, and checks that evaluate these values
+on one input (`r10_profile_min_bg_cex`, added later, evaluates `eventualBG`). That evidence is
 tested agreement (51 IOB test cases, 100,000 random pump histories, 100,000 random dose
 decisions), not proof. F-31 is an instance in oref0 itself: without `dia`, IOB is 0.
 

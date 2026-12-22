@@ -8,6 +8,11 @@ input that passes our validity checks, each with the exceptions listed in
 the insulin a pump delivers (apart from one bound in a simplified pump model, R20) or a
 patient's glucose. They take insulin on board and the
 glucose predictions as the program computes them; those calculations are tested, not proved.
+If they are wrong, the program can give more insulin than the correct values would allow,
+and every safety theorem still holds, because the theorems relate the dose to the program's
+own values (the maximum rate depends on the profile only).
+The validity checks (V0-V10) make the settings consistent (for example a maximum rate at
+least the scheduled rate); they do not bound them clinically (see "Limits").
 That the translation decides as oref0 does is tested, not proved. Of 23 rules adapted from
 FDA research on insulin pumps, 10 are proved, 6 in part, and 3 do not hold for oref0
 (findings); the findings are the main result.
@@ -223,7 +228,30 @@ start with a byte-order mark ([docs/DESIGN.md](docs/DESIGN.md), after the table 
 ## Limits
 
 - The proofs are about what the algorithm decides, not about a patient's glucose.
-- They assume consistent settings (for example a maximum rate at least the scheduled rate).
+- The limits on microboluses, on insulin on board and at low predicted glucose (R5, R6,
+  R9, R10, R11) compare the dose with insulin on board and the glucose predictions that the
+  program computes. Nothing proves those values right. If the program counts insulin on
+  board too low, or predicts glucose too high, it can give more insulin than the correct
+  values would allow, and every safety theorem still holds, because the theorems only relate
+  the dose to the program's own values. For example, R10 limits the rate when the computed
+  `eventualBG` is low; if a wrong prediction makes it high, R10 asks for nothing. The
+  maximum rate (R1) depends on the profile only. A review found that setting the
+  exponential insulin curve to 0, or raising `eventualBG` or `minGuardBG` by 100 mg/dL,
+  leaves every safety theorem building. Only concrete checks catch such a change: the
+  comparisons with oref0, which show agreement with oref0 and not correctness, and the
+  checks that evaluate those values on one input (such as `r10_profile_min_bg_cex`). oref0 itself computes insulin on board 0 when the profile has no `dia`
+  (F-31). Details: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), section D.
+- The proofs assume input that passes the validity checks V0-V10
+  ([docs/DESIGN.md](docs/DESIGN.md)). These checks make the settings consistent (for example
+  a maximum rate at least the scheduled rate), but they do not bound them clinically. There
+  is no lower limit on the target `min_bg`, and no upper limit on `max_iob` or the
+  microbolus minutes. There is no check on `dia`, `carb_ratio` or `curve`. With `min_bg` 30,
+  oref0 sets 1.65 U/h at a glucose of 45 mg/dL on valid input (F-28). Clinical limits would
+  have to be chosen by a clinician.
+- `--safe` and the JSON reader are not verified. `--safe` checks the input it decides with
+  `validInputB`, which is proved to imply the validity checks, but its other refusals have
+  no theorem. The JSON reader has no proof that it reads files as JavaScript's `JSON.parse`
+  does; that is tested only.
 - The rest of `lib/` is not translated. Sensitivity detection (`determine-basal/autosens.js`),
   carbs on board (`meal/total.js`, `determine-basal/cob.js`) and autotune compute inputs to
   the dose decision; the Lean version takes their results as given, as oref0's command-line
