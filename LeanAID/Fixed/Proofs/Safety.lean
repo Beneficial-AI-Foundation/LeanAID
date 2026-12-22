@@ -159,11 +159,6 @@ theorem rate_le_maxSafeBasal_fixed_formula {inp : DBInputs} (hv : ValidInputFixe
     is not a positive number (the F-12 trigger), the profile capped at `current_basal`. -/
 def capOf (p : Profile) : Profile := if maxSafeOk p then p else capProfile p
 
-theorem cgmStaleF11_of_stale {g : GluVals} (h : cgmStale g = true) : cgmStaleF11 g = true := by
-  cases ha : g.minAgo with
-  | nan => unfold cgmStale at h; rw [ha] at h; simp [JsNum.gt, JsNum.lt] at h
-  | fin a => rw [cgmStaleF11_of_fin ha]; exact h
-
 /-- The independent hypotheses of `cgm_unreliable_no_increase_fixed_dur` imply the corrected
     CGM check `cgmErrorF11`. -/
 theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
@@ -171,10 +166,10 @@ theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
               -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
-              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
+              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5)) ∨
             DateFmt.timeClip gs.date.js = .nan ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
-    cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true := by
+    cgmErrorF11 (.fin inp.clock.now) (gluVals (.fin inp.clock.now) gs) = true := by
   unfold cgmErrorF11
   rcases hbad with ⟨b, hb, h⟩ | ⟨n, hn, h⟩ | ⟨d, hd, hr1, hr2, h⟩ | h | h
   · have : cgmBad (gluVals (.fin inp.clock.now) gs) = true := by
@@ -187,11 +182,13 @@ theorem cgmErrorF11_of_unreliable {inp : DBInputs} {gs : GlucoseStatus}
       unfold cgmBad gluVals; simp only [hn, Option.js_some, show (10 : JsNum) = .fin 10 from rfl, show (38 : JsNum) = .fin 38 from rfl, show (3 : JsNum) = .fin 3 from rfl, JsNum.ge_fin, decide_eq_true_eq, Bool.or_eq_true]
       right; exact h
     simp [this]
-  · have : cgmStale (gluVals (.fin inp.clock.now) gs) = true := by
-      apply stale_of_clip (n := d) (by simp [hd, Option.js_some, timeClip_int d ⟨hr1, hr2⟩])
-      have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
-      rwa [hz] at h
-    rw [cgmStaleF11_of_stale this]; simp
+  · have hd' : DateFmt.timeClip gs.date.js = .fin (d : Rat) := by
+      simp [hd, Option.js_some, timeClip_int d ⟨hr1, hr2⟩]
+    have hz : (inp.clock.now - d : Rat) = ((inp.clock.now - d : Int) : Rat) := by push_cast; rfl
+    rw [hz] at h
+    rcases h with h | h
+    · rw [cgmStaleF11_of_stale (stale_of_clip hd' (Or.inl h))]; simp
+    · rw [cgmStaleF11_future hd' h]; simp
   · rw [cgmStaleF11_undated h]; simp
   · simp [h]
 
@@ -289,7 +286,7 @@ def CgmSafeFixed (inp : DBInputs) (p : Profile) (r : Result) : Prop :=
     would also allow a cancel. -/
 theorem cgmError_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
-    (herr : cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true) :
+    (herr : cgmErrorF11 (.fin inp.clock.now) (gluVals (.fin inp.clock.now) gs) = true) :
     CgmSafeFixed inp p (determineBasalFixed inp) := by
   have hne : p.current_basal ≠ none := by intro h; simp [h] at hcb
   have hs : stProfile inp = .ok p := by simp [stProfile, hp, hne]
@@ -346,14 +343,15 @@ theorem cgmError_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : Gluc
 
 /-- **R12 for the corrected version, with independent hypotheses and durations.** As
     `cgm_unreliable_no_increase_dur`, and also for a reading whose date is missing or not a
-    number after date clipping (undated): the result satisfies `CgmSafeFixed`. -/
+    number after date clipping (undated), and for a reading more than 5 minutes in the future
+    (oref0 uses one up to 5.05 minutes ahead): the result satisfies `CgmSafeFixed`. -/
 theorem cgm_unreliable_no_increase_fixed_dur {inp : DBInputs} {p : Profile} {gs : GlucoseStatus}
     (hp : inp.profile = some p) (hcb : p.current_basal.isSome) (hgs : inp.glucose_status = some gs)
     (hbad : (∃ b : Rat, gs.glucose = some (.fin b) ∧ (b ≤ 10 ∨ b = 38)) ∨
             (∃ n : Rat, gs.noise = some (.fin n) ∧ 3 ≤ n) ∨
             (∃ d : Int, gs.date = some (.fin (d : Rat)) ∧
               -DateFmt.maxTime ≤ (d : Rat) ∧ (d : Rat) ≤ DateFmt.maxTime ∧
-              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5 - 1/20)) ∨
+              ((inp.clock.now - d : Rat) / 60000 ≥ 12 + 1/20 ∨ (inp.clock.now - d : Rat) / 60000 < -5)) ∨
             DateFmt.timeClip gs.date.js = .nan ∨
             cgmFlat (gluVals (.fin inp.clock.now) gs) = true) :
     CgmSafeFixed inp p (determineBasalFixed inp) :=

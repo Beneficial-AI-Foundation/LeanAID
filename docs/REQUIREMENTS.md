@@ -78,7 +78,9 @@ fail, which return early (an error leaves any temp running; R13, F-30).
 **R2 – No negative rate.** For valid input, every issued rate is ≥ 0.
 *Sources:* SR2011 1.7.1 (no reverse delivery: a negative rate is not a deliverable
 command); SR2011 1.2.1 (basal rates are programmed from 0.05 U/h upward in 0.05 increments; a zero temp is the controller's "suspend"). *Status:* **proved for finite rates** (`rate_le_maxSafeBasal_formula`, 0 ≤ r). A NaN
-rate is not covered (F-06, and F-29 on valid input).
+rate is not covered (F-06, and F-29 on valid input). R2 has no theorem of its own: it is the
+lower half of the statement `0 ≤ r ≤ …` of H1's theorem, so H1 covers it (decided 2026-12-22,
+after a review asked).
 
 **R3 – Rounding never pushes a rate above a limit.** Rounding a rate to the pump's
 increment (`round_basal`) shall not produce a value above the limit the rate was
@@ -218,9 +220,10 @@ sensitivity-adjusted basal `round_basal(current_basal × sensitivityRatio)`, whe
 *Sources:* SR2011 1.3.16; HA2010 3.1.3, 1.1. *Status:* **proved** for finite rates set
 (`iob_at_max_formula`; `iob_at_max_input` states `iob ≥ max_iob` on the input's IOB data), with the adjusted basal written out from the profile, autosens and
 the target (`r11Basal`, `r11Ratio`; `adjustedBasal_r11` proves that oref0 computes it).
-The written-out formula needs `min_bg` and `max_bg` to be numbers. On input read from JSON
-they are (any other value is read as missing, and the prelude then stops with an error);
-`iob_at_max` bounds the rate by the controller's computed basal without that condition. The
+These two need `min_bg` and `max_bg` to be numbers. `iob_at_max_any_target` drops that
+condition: when either is not a number, oref0 takes the ratio from autosens, and the formula
+is the same with the target 100 (`r11Target`). On input read from JSON they are always numbers
+(any other value is read as missing, and the prelude then stops with an error). The
 formula for `sensitivityRatio` is transcribed from oref0 (lines 249-281), since R11 does not
 fix it. Not covered: a running temp
 that oref0 keeps because it is within 20 % of that basal, which can be up to about 25 %
@@ -250,7 +253,8 @@ a later date is an invalid date in JavaScript, so such a reading counts as undat
 durations (`cgm_unreliable_no_increase_dur`, `cgmError_no_increase_dur`). "Flat" is oref0's own test (`cgmFlat`). Not covered: readings
 without a date, which oref0 does not treat as stale (finding F-11); a `noise` that is not
 a number, which counts as not noisy; and a running temp whose rate is missing, which
-oref0 leaves running.
+oref0 leaves running. The corrected version refuses undated readings and every reading more
+than 5 minutes ahead (`cgm_unreliable_no_increase_fixed_dur`, docs/FIXED.md).
 
 **R13 – Missing required inputs.** If the profile or `current_basal` is missing, the
 controller returns an error and no command. Otherwise, if the CGM data is unusable, R12
@@ -271,7 +275,7 @@ increase. *Sources:* CFR862 (b)(3)(iv). *Status:* **does not hold for oref0**: w
 `missing_max_basal_no_clamp`), and with carbs but no `lastCarbTime` a NaN rate (F-06).
 `aid-lean --safe` rejects such input with an error. `safe_accepts_valid` proves that an input it accepts
 satisfies `ValidInput`, has a dated glucose status and a numeric `dia`, and has no carbs without a
-carb time and no COB without carbs; its checks on the JSON files and the JSON reader are not verified.
+carb time, no COB without carbs and no noisy reading without a multiplier (F-29); its checks on the JSON files and the JSON reader are not verified.
 
 **R15 – Pump state disagreement.** oref0's check at determine-basal.js lines 384–391:
 the controller cancels the temp (rate 0, duration 0, no microbolus) if (a) microboluses are
@@ -385,7 +389,9 @@ current time, so every decision can be replayed for audit. *Sources:* CFR862 (b)
 function; `scripts/check.sh` rejects escape hatches).
 
 **R23 – Faithfulness.** On oref0's own tests and on random inputs, `aid-lean`
-produces the same decision as oref0. *Sources:* CFR862 (b)(2)(iii) (controls
+produces the same decision as oref0. This counts as one requirement: the test suites,
+random comparisons and simulations are its evidence, not separate specifications (decided
+2026-12-22, after a review asked). *Sources:* CFR862 (b)(2)(iii) (controls
 validated in the final design). *Status:* tested, not proved: 148/148 oref0 test calls
 (conformance), 100,000 random inputs with identical output (seed 7; about 9 % of them
 violate V5, because the generator's repair of V5 does not cover every case), and 220,608

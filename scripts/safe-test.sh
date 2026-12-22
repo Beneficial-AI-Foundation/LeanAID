@@ -28,6 +28,9 @@ save('p_nodia.json', {x: y for x, y in p.items() if x != 'dia'})
 save('p_null.json', {**p, 'maxSMBBasalMinutes': None})
 save('m_nocarbtime.json', {**{x: y for x, y in m.items() if x != 'lastCarbTime'}, 'carbs': 20})
 save('m_cobnocarbs.json', {**m, 'mealCOB': 20, 'carbs': 0})
+save('g_noisy.json', [{**e, 'noise': 2} for e in g])
+save('p_nomult.json', {x: y for x, y in p.items() if x != 'noisyCGMTargetMultiplier'})
+save('p_mult.json', {**p, 'noisyCGMTargetMultiplier': 1.3})
 open(os.path.join(d, 'm_broken.json'), 'w').write('{oops')
 # LA-01: an out-of-range time in the newest reading's dateString (its other dates removed):
 # JavaScript's Date.parse gives NaN, so the reading is undated
@@ -68,6 +71,9 @@ run 2 "no dia (F-31)"                       "${base[@]}" glucose.json p_nodia.js
 run 2 "null value (D4)"                     "${base[@]}" glucose.json p_null.json
 run 2 "carbs without lastCarbTime (F-06)"   "${base[@]}" glucose.json profile.json --meal m_nocarbtime.json
 run 2 "COB without positive carbs (F-23)" "${base[@]}" glucose.json profile.json --meal m_cobnocarbs.json
+run 2 "noise 2 without a multiplier (F-29)" "${base[@]}" g_noisy.json p_nomult.json
+run 0 "noise 2 with multiplier 1.3"         "${base[@]}" g_noisy.json p_mult.json
+run 0 "no noise, no multiplier"             "${base[@]}" glucose.json p_nomult.json
 run 2 "meal file missing"                   "${base[@]}" glucose.json profile.json --meal nonexistent.json
 run 2 "meal file malformed"                 "${base[@]}" glucose.json profile.json --meal m_broken.json
 run 2 "sens 4e-20000000000, no panic (#11)" "${base[@]}" glucose.json p_tinyexp.json
@@ -112,5 +118,5 @@ if [ "$got" -ne 1 ] || echo "$err" | grep -q 'uncaught exception' || ! echo "$er
   echo "safe-test: FAIL missing input file (#16): exit $got, $err"; fail=1
 fi
 
-[ $fail -eq 0 ] && echo "safe-test: 30/30 cases as expected"
+[ $fail -eq 0 ] && echo "safe-test: 33/33 cases as expected"
 exit $fail

@@ -1,7 +1,7 @@
 import LeanAID.Core.DetermineBasal
 
 /-!
-# F-11: an undated glucose reading, corrected
+# F-11: the staleness check of a glucose reading, corrected
 
 **This file is not oref0.** `LeanAID/Core` is the faithful transcription of oref0 0.7.1 and
 is not changed. `determineBasalF11` differs from `LeanAID.determineBasal` in one condition.
@@ -16,17 +16,22 @@ is not changed. `determineBasalF11` differs from `LeanAID.determineBasal` in one
 198    if (bg <= 10 || bg === 38 || noise >= 3 || minAgo > 12 || minAgo < -5 || tooflat ) {
 ```
 A reading without a date (or with a date that is not a number) gives `minAgo = NaN`, both
-comparisons are false, and the reading is used however old it is (F-11).
+comparisons are false, and the reading is used however old it is (F-11). Also, `minAgo` is
+rounded to 0.1 minute first, so a reading up to 5.05 minutes in the future has `minAgo = -5`
+and is used, although the limit is 5 minutes.
 
 **The fix.** Lines 187 and 198 test the opposite of "fresh" instead of "stale":
 ```
-187    if (!(minAgo <= 12 && minAgo >= -5)) { // Dexcom data is too old, or way in the future
-198    if (bg <= 10 || bg === 38 || noise >= 3 || !(minAgo <= 12 && minAgo >= -5) || tooflat ) {
+187    if (!(minAgo <= 12 && minAgo >= -5 && (systemTime - bgTime) / 60 / 1000 >= -5)) {
+198    if (bg <= 10 || bg === 38 || noise >= 3 || !(minAgo <= 12 && minAgo >= -5 && (systemTime - bgTime) / 60 / 1000 >= -5) || tooflat ) {
 ```
-For a number `minAgo` this is the same condition. For `NaN` it is true, so an undated reading
+The third test is the age before rounding. For a dated reading at most 5 minutes in the
+future this is oref0's condition. For `NaN`, and for a reading more than 5 minutes in the
+future, it is true, so the reading
 takes oref0's own stale-data path: cancel a high temp (replace it by the scheduled basal),
 shorten a long zero temp, or do nothing. The reason says that the data is too old and that
-it was read "NaNm ago at Invalid Date".
+it was read "NaNm ago at Invalid Date" (undated). The limit for old readings is not
+changed: oref0 still uses a reading up to 12.05 minutes old.
 
 Research artifact. Not for dosing insulin.
 -/
@@ -35,16 +40,20 @@ namespace LeanAID.Fixed
 
 open LeanAID JsNum
 
+/-- The age of the reading in minutes before oref0 rounds it to 0.1 (line 150). -/
+def ageMinF11 (now : JsNum) (g : GluVals) : JsNum := (now - g.bgTime) / 60 / 1000
+
 /-- Line 187 with the fix: the reading is not known to be fresh. -/
-def cgmStaleF11 (g : GluVals) : Bool := !(g.minAgo ≤ʲ 12 && g.minAgo ≥ʲ (-5))
+def cgmStaleF11 (now : JsNum) (g : GluVals) : Bool :=
+  !(g.minAgo ≤ʲ 12 && g.minAgo ≥ʲ (-5) && ageMinF11 now g ≥ʲ (-5))
 
 /-- The condition of line 198 with the fix. -/
-def cgmErrorF11 (g : GluVals) : Bool := cgmBad g || cgmStaleF11 g || cgmFlat g
+def cgmErrorF11 (now : JsNum) (g : GluVals) : Bool := cgmBad g || cgmStaleF11 now g || cgmFlat g
 
 /-- `LeanAID.cgmReason` (lines 174-196) with the fix at line 187. -/
 def cgmReasonF11 (clock : Clock) (g : GluVals) : Option String :=
   let now : JsNum := .fin clock.now
-  if cgmStaleF11 g then
+  if cgmStaleF11 now g then
     some ("If current system time " ++ DateFmt.toString now clock.tzOffsetMin clock.tzName ++
       " is correct, then BG data is too old. The last BG data was read " ++ JsFmt.numToString g.minAgo ++
       "m ago at " ++ DateFmt.toString g.bgTime clock.tzOffsetMin clock.tzName)
@@ -81,7 +90,7 @@ def stGlucoseF11 (inp : DBInputs) (p : Profile) : Except Result GluVals :=
   | none => .error (typeError "date")
   | some gs =>
     let g := gluVals (.fin inp.clock.now) gs
-    if cgmErrorF11 g then .error (cgmResultF11 inp p g) else .ok g
+    if cgmErrorF11 (.fin inp.clock.now) g then .error (cgmResultF11 inp p g) else .ok g
 
 /-- `LeanAID.dbPrelude` (lines 128-423) with `stGlucoseF11` in place of `stGlucose`. Every
     other stage is oref0's. -/
@@ -113,13 +122,17 @@ def determineBasalF11 (inp : DBInputs) : Result :=
   | .error r => r
   | .ok pre => dbDose (dbPredict inp pre)
 
-/-- **The F-11 trigger**, on the input: the glucose status has no date, or its date is not a
-    number (`new Date(glucose_status.date)` is invalid, so `minAgo` is NaN). In `aid-lean`
+/-- **The F-11 trigger**, on the input: the corrected staleness check refuses the glucose
+    status and oref0's does not. That is the case when the reading is undated (no date, or a
+    date that is not a number, so `minAgo` is NaN; `triggerF11_undated`), or when it is more
+    than 5 minutes in the future but `minAgo`, rounded to 0.1 minute, is -5. In `aid-lean`
     the glucose status comes from the newest CGM entry, and its date is missing when that
     entry has no `date`, `display_time` or `dateString` (or none that parses). -/
 def triggerF11 (inp : DBInputs) : Bool :=
   match inp.glucose_status with
-  | some gs => (DateFmt.timeClip gs.date.js).isNaN
+  | some gs =>
+    let g := gluVals (.fin inp.clock.now) gs
+    cgmStaleF11 (.fin inp.clock.now) g && !cgmStale g
   | none => false
 
 /-- The F-11 trigger as a proposition. -/

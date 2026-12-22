@@ -186,23 +186,17 @@ theorem dbPreludeF11_ok {inp : DBInputs} {pre : Pre} (h : dbPreludeF11 inp = .ok
     | error r =>
       unfold dbPreludeF11 at h; simp [hs, bind, Except.bind] at h
     | ok p =>
-      obtain ⟨gs, hgs, e⟩ := determineBasalF11_undated h11 (stProfile_ok hs) (stProfile_cb hs)
-      unfold TriggerF11 triggerF11 at h11
-      rw [hgs] at h11; simp only at h11
-      have hnan : DateFmt.timeClip gs.date.js = .nan := by
-        cases hc : DateFmt.timeClip gs.date.js with
-        | nan => rfl
-        | fin _ => rw [hc] at h11; cases h11
-      have herr : cgmErrorF11 (gluVals (.fin inp.clock.now) gs) = true := by
-        unfold cgmErrorF11; rw [cgmStaleF11_undated hnan]; simp
+      obtain ⟨gs, hgs, hst⟩ := triggerF11_stale h11
+      have herr : cgmErrorF11 (.fin inp.clock.now) (gluVals (.fin inp.clock.now) gs) = true := by
+        unfold cgmErrorF11; rw [hst]; simp
       have h2 : stGlucoseF11 inp p = .error (cgmResultF11 inp p (gluVals (.fin inp.clock.now) gs)) := by
         simp [stGlucoseF11, hgs, herr]
       unfold dbPreludeF11 at h
       simp [hs, h2, bind, Except.bind] at h
   · rw [← dbPreludeF11_eq h11]; exact h
 
-/-- If the fixed prelude fails, its result is oref0's or the stale-data result of an
-    undated reading. -/
+/-- If the fixed prelude fails, its result is oref0's or the stale-data result of a
+    reading that only the corrected check refuses. -/
 theorem dbPreludeF11_error {inp : DBInputs} {r : Result} (h : dbPreludeF11 inp = .error r) :
     dbPrelude inp = .error r ∨
     ∃ p gs, inp.profile = some p ∧ inp.glucose_status = some gs ∧
@@ -215,7 +209,7 @@ theorem dbPreludeF11_error {inp : DBInputs} {r : Result} (h : dbPreludeF11 inp =
       simp [hs, bind, Except.bind] at h ⊢; exact h
     | ok p =>
       right
-      obtain ⟨gs, hgs, e⟩ := determineBasalF11_undated h11 (stProfile_ok hs) (stProfile_cb hs)
+      obtain ⟨gs, hgs, e⟩ := determineBasalF11_trigger h11 (stProfile_ok hs) (stProfile_cb hs)
       unfold determineBasalF11 at e
       rw [h] at e
       exact ⟨p, gs, stProfile_ok hs, hgs, e⟩

@@ -224,6 +224,7 @@ these holds (`App/Main.lean`, `determineBasalCmd`):
 | the glucose status has no valid date after JavaScript's date clipping (`timeClip`, as the controller reads it) | a newest CGM entry without `date`, `display_time` or `dateString` (or with an unparsable one, or one beyond JavaScript's date range, ±8.64·10¹⁵ ms; tested in `scripts/safe-test.sh`); older undated entries are not checked, and oref0 skips them when it averages | F-11 (staleness check skipped; maximum rate on an old reading) |
 | meal data with truthy `mealCOB` and `carbs` missing or not positive | COB without carbs | F-23 (NaN `minGuardBG`; at low BG a zero temp with NaN duration) |
 | the profile has no numeric `dia` | a profile without `dia`, or with a non-numeric one | F-31 (IOB computed from that profile is 0; `determine-basal` does not read `dia` itself) |
+| the newest reading has noise from 2 up to 3 and the profile has no numeric `noisyCGMTargetMultiplier` | e.g. `"noise": 2` with a hand-made profile | F-29 (the targets and the low-glucose threshold are NaN: no suspend, NaN rate); from noise 3 on oref0 treats the reading as an error |
 | a key appears twice in an object of one of the input files | e.g. two `current_basal` entries in the profile | `JSON.parse` (and aid-lean) keep the last value, which the person who wrote the file may not have meant (issue #20) |
 | a number in one of the input files is too large for a double (from 2¹⁰²⁴ − 2⁹⁷⁰ ≈ 1.8·10³⁰⁸ on) | e.g. `"glucose": 1e400` | D2: `JSON.parse` reads it as `±Infinity`, aid-lean does not (issue #21) |
 | a named `--auto-sens` or `--meal` file cannot be read or parsed | a missing, unreadable or malformed optional file | oref0 (and `aid-lean` without `--safe`) carries on without it, with autosens ratio 1 or no meal data, which the user who named the file probably did not intend |
@@ -233,11 +234,11 @@ and H5a proves the result does not increase insulin); IOB data, current temp or 
 that are otherwise odd (the theorems hold for any values, but a NaN rate is still
 possible in ways not listed above); a wrong clock.
 
-The five checks on the model input (`validInputB`, the carb time, the glucose date, COB
-without carbs, `dia`) are one pure function, `safeRefusals` (`LeanAID/Spec/SafeCheck.lean`),
+The six checks on the model input (`validInputB`, the carb time, the glucose date, COB
+without carbs, `dia`, the noise multiplier) are one pure function, `safeRefusals` (`LeanAID/Spec/SafeCheck.lean`),
 which `App/Main.lean` calls on the same `DBInputs` that it then decides.
 `safeRefusals_nil_iff` (`LeanAID/Proofs/SafeCheck.lean`) proves that it returns no refusal
-exactly when those five conditions hold, and `safe_accepts_valid` that the input then
+exactly when those six conditions hold, and `safe_accepts_valid` that the input then
 satisfies `ValidInput`, the hypothesis of the safety theorems. Not proved: the four checks
 on the JSON files (types, repeated keys, numbers too large for a double, unreadable
 optional files), the JSON reader that builds `DBInputs`, and the claim that `App/Main.lean`

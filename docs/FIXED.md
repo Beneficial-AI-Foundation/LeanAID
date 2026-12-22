@@ -81,32 +81,41 @@ above oref0's `getMaxSafeBasal` of the profile (`triggerF04_iff`).
 - `f04_example`: `current_basal` 0.5, `max_basal` 0.83, BG 300 rising: oref0 issues 0.85,
   the corrected version 0.8 U/h.
 
-## F-11: an undated glucose reading
+## F-11: an undated glucose reading, or one just over 5 minutes ahead
 
 **oref0** (`lib/determine-basal/determine-basal.js:149-150, 187, 198`): a reading without a
 date has `minAgo = NaN`; `minAgo > 12 || minAgo < -5` is false, so it is never stale, and
-oref0 issues its maximum rate on a reading of any age.
+oref0 issues its maximum rate on a reading of any age. Also, `minAgo` is rounded to 0.1 minute
+first, so a reading up to 5.05 minutes in the future passes the limit of 5 minutes.
 
 **Fix** (`LeanAID/Fixed/Undated.lean`, `scripts/fixes/F-11.patch`). Lines 187 and 198 test
-`!(minAgo <= 12 && minAgo >= -5)`. For a numeric age this is the same condition; a NaN age
+`!(minAgo <= 12 && minAgo >= -5 && (systemTime - bgTime) / 60 / 1000 >= -5)`; the third test, on
+the age before rounding, was added on 2026-12-22. For a dated reading at most 5 minutes ahead
+this is oref0's condition. The limit for old readings is unchanged (a reading up to 12.05
+minutes old is still used). A NaN age, or a reading more than 5 minutes ahead,
 takes oref0's own stale-data path (replace a high temp by the scheduled basal, shorten a
 long zero temp, or do nothing), with oref0's reason "…BG data is too old…".
 
-**Trigger** (`TriggerF11`, on the input): the glucose status's date, after JavaScript's date
+**Trigger** (`TriggerF11`, on the input): the corrected check refuses the reading and oref0's
+does not. Either the reading is more than 5 minutes ahead and its rounded age is -5, or it is
+undated: the glucose status's date, after JavaScript's date
 clipping (`timeClip`), is not a number: no date, a date that is not a number, or a number
 outside the range of JavaScript dates (more than 8.64·10^15 ms from 1970; `DateFmt.timeClip`
 models this since 2026-12-11, before which the Lean trigger missed such dates). In `aid-lean`, whose glucose status comes from the newest CGM entry
 (`getLastGlucose`), this is an entry without `date`, `display_time` or `dateString`.
 
 **Theorems** (`LeanAID/Fixed/Proofs/Undated.lean`)
-- `determineBasalF11_eq`: with a numeric date, the corrected result is oref0's.
+- `determineBasalF11_eq`: without the trigger, the corrected result is oref0's.
+- `cgmStaleF11_undated`, `cgmStaleF11_future`: the corrected check refuses every undated reading
+  and every reading more than 5 minutes ahead (whole milliseconds).
 - `f11_fixed_dur`: with the trigger (and a profile with `current_basal`), the result
   satisfies `CgmSafe`, as `cgmError_no_increase_dur` for oref0: no microbolus, and a running
   temp above `round_basal(current_basal)` is replaced by it for 30 minutes, a running zero
   temp of more than 30 minutes is shortened to 30 minutes (never cancelled), or nothing is
   issued.
 - `f11_example`: the F-11 input of FINDINGS (BG 250 rising, no date): oref0 3.5 U/h, the
-  corrected version no rate.
+  corrected version no rate. `f11_future_example`: the same for a reading 5.05 minutes ahead; at
+  exactly 5 minutes the trigger does not hold.
 
 ## F-12: a missing maximum basal
 
@@ -256,7 +265,7 @@ V10 apply only when they are numbers). `validInputFixed_of_valid`: it is weaker 
 | rule | faithful version (`LeanAID.Proofs`) | corrected version (`LeanAID.Fixed`) |
 |---|---|---|
 | R1, R2 rate ceiling | `rate_le_maxSafeBasal_formula`: valid input, `maxSafeBasal` written out from the profile, rate ≤ `round_basal(maxSafeBasal)`, up to half a pump step above `maxSafeBasal` (`rate_can_exceed_maxSafeBasal`); exactly `maxSafeBasal` only on the grid (`rate_le_maxSafeBasal_of_grid`) | `rate_le_maxSafeBasal_fixed_formula` (and `rate_le_maxSafeBasal_fixed`, through `getMaxSafeBasal`): `ValidInputFixed`, `0 ≤ rate ≤ maxSafeBasal`, no rounding allowance, no grid condition; issued rates only: a running temp above `maxSafeBasal` can still be kept, as in oref0 (F-26, F-27) |
-| R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or more than 5.05 minutes in the future (exactly 5.05 passes oref0's check, in both versions); not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
+| R12 unreliable CGM data | `cgm_unreliable_no_increase_dur`: error code, noise, flat, or a **dated** reading too old or more than 5.05 minutes in the future (exactly 5.05 passes oref0's check); not for undated readings (`undated_glucose_max_rate`); no microbolus, high temp replaced for 30 min, long zero temp shortened to 30 min | `cgm_unreliable_no_increase_fixed_dur` (`CgmSafeFixed`): the same, **and undated readings, and every reading more than 5 minutes ahead**, also with `max_basal` missing; under the F-12 trigger a temp above `current_basal` can be cancelled |
 | R12 (implementation condition) | `cgmError_no_increase_dur` | `cgmError_no_increase_fixed_dur` (the corrected check) |
 | R14 missing maximum | `missing_max_basal_no_clamp`: 5.9 U/h for a scheduled 0.9 U/h | `missing_max_basal_fixed`: `current_basal` a double in `[0, 2^30]`; no microbolus, no finite rate above `current_basal` |
 | R8, R9 low-glucose suspend | `low_glucose_suspend_dur`: valid input (`max_basal` given); zero temp, but its duration can be NaN (F-23) and the pump rejects it (`low_glucose_pump`) | `low_glucose_suspend_fixed`: below the threshold and not rising, `ValidInputFixed`, so **also with `max_basal` or `max_daily_basal` missing (F-12)**; zero temp for 30-120 whole minutes or a running zero temp, and `validate` accepts the command. Relative to oref0's threshold; the absolute level of `low_glucose_suspend_54` and F-28–F-30 are not covered. |
@@ -324,7 +333,8 @@ are not restated.
   only from above. Proving it needs oref0's dose-phase proof for the capped profile, which
   can fail `ValidInput` (V5, V9). Found by the review of the corrected version.
 - **`aid-lean --safe --fixed`** applies oref0's checks (`validInputB`, V0-V10, and a dated
-  reading), so it refuses exactly the inputs the F-11 and F-12 fixes correct. No run-time
+  reading), so it refuses the undated readings and missing maxima that the F-11 and F-12 fixes
+  correct (not a reading 5 to 5.05 minutes ahead, which `--safe` accepts). No run-time
   check of `ValidInputFixed` exists. Found by the review of the corrected version.
 - **Three triggers are the fix's own condition.** The triggers of F-04 (`triggerF04`: the
   unchanged translation's rate is above `getMaxSafeBasal`), F-12 (`triggerF12`: the fix's own
@@ -377,8 +387,8 @@ are not restated.
   autosens ratio is above 1. What is proved for the trigger is `f12_fixed` and
   `missing_max_basal_fixed`: no microbolus and no rate above `current_basal`, not "no rate
   above the sensitivity-adjusted basal".
-- **Low-glucose suspend with an undated reading** (F-11) is still not covered: an undated
-  reading at low glucose takes the stale-data path, which leaves a running temp not above
+- **Low-glucose suspend with a reading the F-11 fix refuses** is still not covered: an undated
+  reading, or one more than 5 minutes ahead, at low glucose takes the stale-data path, which leaves a running temp not above
   the scheduled basal in place instead of setting a zero temp; `low_glucose_suspend_fixed`
   assumes that the corrected prelude succeeds (a dated, fresh reading).
 - **F-12 alone in JavaScript.** `F-12.patch` without `F-04.patch` can issue
@@ -431,7 +441,10 @@ most 0.1 U/h below it (the 0.1 U/h pump step above 10 U/h). The random generator
 no F-11, F-12 or F-23 input, so those fixes are tested by the cases below and by the virtual
 patients. The same command without `--fixed` gives 100,000 / 100,000 identical
 (`docs/difftest.json`, unchanged). Both were rerun after the second F-12 version, with the
-same counts.
+same counts. They were not rerun in full after the F-11 change of 2026-12-22 (readings more
+than 5 minutes ahead): the generator makes no reading from the future, so no case is affected.
+6,000 new random cases (seeds 9001-9003) were run instead: all identical to the patched oref0,
+and no difference from oref0 without a trigger.
 
 **Random IOB cases** (`TZ=UTC IOB_JOBS=5 node scripts/difftest/iob.js 100000 1 --fixed`,
 `docs/iobtest-fixed.json`).
@@ -449,10 +462,10 @@ On the differing cases the IOB at some time differs by up to 1.883 U (zero-temp 
 cases and lower in 4,188 (a dropped piece of a temp below the scheduled basal makes oref0's
 IOB too high, a dropped piece above it makes it too low).
 
-**Finding cases** (`scripts/fixes/findings.jsonl`, 12 cases, through
+**Finding cases** (`scripts/fixes/findings.jsonl`, 14 cases, through
 `node scripts/difftest/targeted.js --fixed`; table by `node scripts/fixes/show-findings.js`):
-4 identical to oref0 (the controls and the undated readings through CGM entries), 8 differ
-with a trigger, 12 / 12 identical to the patched oref0. The F-12 low-glucose case is new with
+5 identical to oref0 (the controls and the undated readings through CGM entries), 9 differ
+with a trigger, 14 / 14 identical to the patched oref0. The F-12 low-glucose case is new with
 the second version; it differs from oref0 only in the reason.
 
 | case | input | trigger | oref0 | corrected |
@@ -462,6 +475,8 @@ the second version; it differs from oref0 only in the reason.
 | F-04 trigger (CGM-error branch) | current_basal = max_basal = 0.83, stale reading, temp 2 U/h running | F-04 | 0.85 U/h 30 min | 0.8 U/h 30 min |
 | F-11 trigger | readings without dates, BG 250 rising | F-11 | 0.9 U/h 30 min | 0.9 U/h 30 min |
 | F-11 control | the same readings dated now | – | 3.5 U/h 30 min | 3.5 U/h 30 min |
+| F-11 trigger (future reading) | readings dated 5.05 minutes ahead, BG 250 rising | F-11 | 3.5 U/h 30 min | 0.9 U/h 30 min |
+| F-11 control (future reading) | readings dated 5 minutes ahead, BG 250 rising | – | 3.5 U/h 30 min | 3.5 U/h 30 min |
 | F-12 trigger | no max_basal, no max_daily_basal, BG 300 rising | F-12 | 5.9 U/h 30 min | 0.9 U/h 30 min |
 | F-12 trigger (running high temp) | no max_basal, temp 2 U/h running | F-12 | 5.9 U/h 30 min | 0 U/h 0 min (cancel) |
 | F-12 trigger (long zero temp) | no max_basal, zero temp with 90 min left | F-12 | 5.9 U/h 30 min | 0.9 U/h 30 min |
@@ -470,7 +485,7 @@ the second version; it differs from oref0 only in the reason.
 | F-23 trigger | mealCOB 20 without carbs, UAM, BG 60 rising | F-23 | 0 U/h NaN min | 0 U/h 30 min |
 | F-23 control | the same with carbs 30 | – | 0 U/h 30 min | 0 U/h 30 min |
 
-The F-11 trigger case gives the same rate through a different path (stale data instead of
+The first F-11 trigger case gives the same rate through a different path (stale data instead of
 "CGM data is unchanged"); see "F-11 through `aid-lean`" above. `scripts/check.sh` runs
 `targeted.js --fixed` on `targeted.jsonl` and on this file.
 

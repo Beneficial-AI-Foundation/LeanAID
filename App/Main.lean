@@ -323,13 +323,14 @@ def determineBasalCmd (args : List String) : IO UInt32 := do
         [s!"a number too large for a double, which JavaScript reads as Infinity (D2): {", ".intercalate bigBad}"]) ++
       (if typeBad.isEmpty then [] else
         [s!"null or wrongly typed values, which JavaScript reads differently (D4): {", ".intercalate typeBad}"]) ++
-      -- (1)-(5): the refusals decided on `inp` itself, the input decided below
+      -- the refusals decided on `inp` itself, the input decided below
       -- (LeanAID/Spec/SafeCheck.lean; what an accepted input satisfies is proved in
       -- LeanAID/Proofs/SafeCheck.lean, `safe_accepts_valid`). The glucose date is read as the
       -- controller reads it (timeClip, so a date beyond ±8.64e15 ms is invalid there too);
       -- `dia` is not read by determine-basal, but insulin on board is computed from the same
       -- profile (F-31); COB without positive carbs is not checked by oref0, which then
-      -- computes `fractionCarbsLeft = mealCOB / carbs` as NaN or infinite (F-23).
+      -- computes `fractionCarbsLeft = mealCOB / carbs` as NaN or infinite (F-23); noise from 2 up
+      -- to 3 without `noisyCGMTargetMultiplier` makes the targets NaN (F-29).
       (safeRefusals inp).map SafeRefusal.message
     if !reasons.isEmpty then
       IO.eprintln s!"aid-lean --safe: refusing input: {"; ".intercalate reasons}; no suggestion"

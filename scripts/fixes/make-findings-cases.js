@@ -45,6 +45,12 @@ cases.push(caseOf('F-11 trigger', 'readings without dates, BG 250 rising', { glu
   currenttemp: { duration: 20, rate: 2, temp: 'absolute' } }));
 cases.push(caseOf('F-11 control', 'the same readings dated now', { glucose: readings(250, 5, true), profile: testProfile(),
   currenttemp: { duration: 20, rate: 2, temp: 'absolute' } }));
+// readings dated 5.05 and 5 minutes in the future: oref0 rounds the age to 0.1 minute before it
+// compares it with -5, so it uses both; the corrected version uses only the second
+cases.push(caseOf('F-11 trigger (future reading)', 'readings dated 5.05 minutes ahead, BG 250 rising', { glucose: readings(250, 5, true, -5.05),
+  profile: testProfile(), currenttemp: { duration: 20, rate: 2, temp: 'absolute' } }));
+cases.push(caseOf('F-11 control (future reading)', 'readings dated 5 minutes ahead, BG 250 rising', { glucose: readings(250, 5, true, -5),
+  profile: testProfile(), currenttemp: { duration: 20, rate: 2, temp: 'absolute' } }));
 var p12 = testProfile(); delete p12.max_basal; delete p12.max_daily_basal;
 var p12b = testProfile(); delete p12b.max_basal;
 cases.push(caseOf('F-12 trigger', 'no max_basal, no max_daily_basal, BG 300 rising', { glucose: readings(300, 10, true), profile: p12 }));

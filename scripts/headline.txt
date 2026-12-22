@@ -20,6 +20,7 @@ LeanAID.Proofs.history_ended_cancels
 LeanAID.Proofs.missing_activity_keeps_temp_at_45
 LeanAID.Proofs.iob_at_max_formula
 LeanAID.Proofs.iob_at_max_input
+LeanAID.Proofs.iob_at_max_any_target
 LeanAID.Proofs.low_eventual_rate_le_basal_formula
 LeanAID.Proofs.microbolus_witness
 LeanAID.Proofs.low_glucose_suspend_54_witness
@@ -96,6 +97,8 @@ LeanAID.Fixed.f04_example
 LeanAID.Fixed.determineBasalF11_eq
 LeanAID.Fixed.f11_fixed_dur
 LeanAID.Fixed.f11_example
+LeanAID.Fixed.cgmStaleF11_future
+LeanAID.Fixed.f11_future_example
 LeanAID.Fixed.determineBasalF12_eq
 LeanAID.Fixed.f12_fixed
 LeanAID.Fixed.f12_lgs_example

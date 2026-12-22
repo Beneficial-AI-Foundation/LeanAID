@@ -137,6 +137,11 @@ plain dropout, mean BG +0.2 mg/dL and insulin −0.05 U/day on average. The F-11
 above (an undated reading with non-zero deltas) did not arise in this scenario.
 **Fix** (docs/FIXED.md): `LeanAID/Fixed/Undated.lean` and `scripts/fixes/F-11.patch` treat a
 reading as stale unless `minAgo <= 12 && minAgo >= -5`; `f11_fixed_dur`.
+**The same check, readings from the future.** oref0 rounds `minAgo` to 0.1 minute before it
+compares it with -5, so a reading up to 5.05 minutes ahead of the clock is used, although the
+limit is 5: 3.5 U/h on the test profile. Since 2026-12-22 the fix also tests the age before
+rounding (`cgmStaleF11_future`, `f11_future_example`; cases in `scripts/fixes/findings.jsonl`).
+`LeanAID/Core` keeps oref0's behaviour, and `aid-lean --safe` accepts such a reading.
 
 ### F-12 — Without `max_basal` / `max_daily_basal` the clamp does not apply (R14)
 `getMaxSafeBasal` is `Math.min(max_basal, 3·max_daily_basal, 4·current_basal)`; with
@@ -662,7 +667,8 @@ node scripts/findings/f29.js
 ```
 Proved in Lean with the input valid (`noisy_no_multiplier_no_suspend`). The NaN rate is the
 case of F-06 (a pump driver may reject or misread it); no zero temp is set. Our validity check
-accepts the input, and so does `aid-lean determine-basal --safe`. `LeanAID/Fixed` keeps oref0's behaviour here.
+accepts the input. Since 2026-12-22 `aid-lean determine-basal --safe` refuses it (noise from 2
+up to 3 and no numeric multiplier; `safe_accepts_valid`). `LeanAID/Fixed` keeps oref0's behaviour here.
 
 ### F-30 — Early returns before the low-glucose suspend let insulin flow at 45 mg/dL (R8)
 Found by the review of the claims (2026-12-09). oref0 checks its input (the "prelude",
@@ -709,7 +715,10 @@ the microbolus limit `iob + u ≤ max_iob` (R6), and oref0's predictions.
 
 How likely it is: oref0's own profile builder (`lib/profile/index.js` lines 118-123) refuses
 pump settings without an `insulin_action_curve` above 1, so this needs a profile made some
-other way. Our validity check (V0-V10) did not cover `dia`; `aid-lean --safe` now refuses a
+other way. Checked by running it (`node scripts/findings/f31-profile.js`): with the setting
+missing, `null`, 0, 1 or `"abc"` it writes `-1` and no profile. A number written as a string
+(`"5"`) is copied as a string: oref0 computes with it, `aid-lean` reads it as missing (D4), and
+`--safe` refuses it. Our validity check (V0-V10) did not cover `dia`; `aid-lean --safe` now refuses a
 profile without a numeric `dia` (`determine-basal` itself does not read `dia`, but IOB is
 computed from the same profile). `LeanAID/Fixed` keeps oref0's behaviour here.
 

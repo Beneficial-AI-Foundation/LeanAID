@@ -22,7 +22,7 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | HA2010 1.1; SR2011 1.3.14 | R8 low glucose suspend | `low_glucose_suspend_dur`; at an absolute level `low_glucose_suspend_54` (BG < 54 when `min_bg` ≥ 69, F-28, F-29) | DB-23–25 | proved, relative to oref0's threshold (from `min_bg`, not bounded by valid input); zero temp of 30–120 min or NaN duration (F-23); flat data excluded (F-18); only when the prelude succeeds: a pump/history mismatch cancels the zero temp and a missing IOB field leaves a running temp (F-30) |
 | HA2010 1.1 | R9 predicted low suspend | `low_glucose_suspend_dur` | none in oref0's suite (F-01) | proved in part: every case with BG below threshold and rising is left out (oref0 skips the suspend in only some of them); R8's notes apply |
 | HA2010 1.1 | R10 low eventualBG | `low_eventual_rate_le_basal`, `low_eventual_rate_le_basal_formula`, `r10_profile_min_bg_cex` | DB-08, 13, 14, 26–28, 34, 64 | proved for finite rates, when the prelude succeeds, for eventualBG below oref0's *adjusted* `min_bg`; on the profile's `min_bg` it is false (`r10_profile_min_bg_cex`) |
-| SR2011 1.3.16; HA2010 3.1.3 | R11 IOB ≥ max_iob | `iob_at_max_formula` (`adjustedBasal_r11`; `iob_at_max_input` with iob read from the input) | DB-22 | proved for finite rates set, when the prelude succeeds; a running temp kept up to about 25 % above the adjusted basal, and a cancel resuming the scheduled basal, are not covered; an early error leaves a running temp (F-30) |
+| SR2011 1.3.16; HA2010 3.1.3 | R11 IOB ≥ max_iob | `iob_at_max_formula` (`adjustedBasal_r11`; `iob_at_max_input` with iob read from the input, `iob_at_max_any_target` also for targets that are not numbers) | DB-22 | proved for finite rates set, when the prelude succeeds; a running temp kept up to about 25 % above the adjusted basal, and a cancel resuming the scheduled basal, are not covered; an early error leaves a running temp (F-30) |
 | HA2010 3.1.2; SR2011 1.3.12; CFR862 (b)(3)(iv), (b)(1)(vi) | R12 unreliable glucose | `cgm_unreliable_no_increase_dur` (independent hypotheses), `cgmError_no_increase_dur` | DB-44, DB-45 | proved for dated readings, stale from 12.05 min (oref0 rounds the age); **undated readings not covered, finding F-11** (`undated_glucose_max_rate`); a non-numeric noise counts as not noisy |
 | CFR862 (b)(3)(iv) | R13 missing inputs → error | `missing_current_basal`, `missing_targets`, `missing_iob_full` | DB-43, DB-46, DB-47 | proved; targets and IOB only when the CGM data is usable (otherwise R12 applies); an error leaves any running temp in place |
 | CFR862 (b)(3)(iv) | R14 other out-of-bounds input | `missing_max_basal_no_clamp` (finding) | differential tests on invalid input (M10) | does not hold for oref0: finding F-12 (no cap without `max_basal`: 5.9 U/h); F-06 (rate NaN); `aid-lean --safe` refuses inputs outside the valid domain; its checks on the decided input are proved (`safe_accepts_valid`), its checks on the JSON files and the reader are not |
@@ -35,3 +35,20 @@ Theorem names refer to `LeanAID/Proofs/*.lean`. Status: **proved** (checked by
 | SR2011 1.3.16 | R21 no stacking | (M9) | simulation (M11) | planned (stretch); for net IOB: microbolus IOB alone can exceed `max_iob` (F-21) |
 | CFR862 (b)(4) | R22 determinism | by construction | `scripts/check.sh` | `scripts/check.sh` passes |
 | CFR862 (b)(2)(iii) | R23 faithfulness | `Conformance.Checks` (native_decide) | conformance (M4), difftest (M10), simulation (M11) | tested: 148/148 oref0 test calls, including 51/51 iob; 100,000 random cases; all small suites |
+
+## The corrected version (`LeanAID/Fixed`)
+
+The table above is about the faithful translation. These rows are about the corrected version
+(`aid-lean --fixed`); theorem names refer to `LeanAID/Fixed/Proofs/*.lean`, and the limits of
+each are in `docs/FIXED.md`. "Nothing else changed" compares with the faithful translation and
+is proved by `determineBasalFixed_eq` and `generateFixed_eq`. Every fix is also a patch to
+oref0's JavaScript, compared with `aid-lean --fixed` by `scripts/difftest/targeted.js --fixed`
+and `run.js --fixed`.
+
+| finding | requirement | theorem | tests | status |
+|---|---|---|---|---|
+| F-04 rounding above the cap | R1, R3 | `rate_le_maxSafeBasal_fixed_formula` | `findings.jsonl`, 100,000 random cases | proved for finite issued rates, with no rounding allowance; a temp left running can still be above the cap (F-26, F-27) |
+| F-11 undated reading, or one 5 to 5.05 minutes ahead | R12 | `cgm_unreliable_no_increase_fixed_dur`, `f11_fixed_dur`, `cgmStaleF11_future` | `findings.jsonl` | proved; at low glucose such a reading gets no zero temp |
+| F-12 missing maximum basal | R14 | `missing_max_basal_fixed`, `f12_fixed` | `findings.jsonl` | proved: no microbolus and no finite rate above `current_basal`; a rate of at least 0 is not stated |
+| F-23 suspend with a NaN duration | R4, R8, R9 | `low_glucose_suspend_fixed` | `findings.jsonl` | proved, relative to oref0's threshold (F-28 to F-30 are not covered) |
+| F-24 dropped insulin at schedule changes | R18 | `generateFixed_eq` and the theorems of `Fixed/Proofs/SplitTimespan.lean` | random pump histories | proved with the limits in `docs/FIXED.md`; not a proof that IOB is right |

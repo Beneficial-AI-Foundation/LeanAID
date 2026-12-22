@@ -25,6 +25,9 @@ inductive SafeRefusal where
   | noDia
   /-- the meal data has `mealCOB` but no positive `carbs` (F-23) -/
   | cobNoCarbs
+  /-- the glucose status has noise from 2 up to 3 and the profile has no numeric
+      `noisyCGMTargetMultiplier`, so the targets are NaN (F-29) -/
+  | noisyNoMultiplier
   deriving DecidableEq, Repr
 
 /-- The meal data has no truthy `carbs`, or a numeric `lastCarbTime`. -/
@@ -48,13 +51,23 @@ def diaOk (inp : DBInputs) : Bool :=
   | some p => match p.dia with | some (.fin _) => true | _ => false
   | none => false
 
+/-- Noise from 2 up to 3 comes with a numeric `noisyCGMTargetMultiplier`. (From 3 on, oref0
+    treats the reading as unreliable and does not use the targets.) -/
+def noiseOk (inp : DBInputs) : Bool :=
+  match inp.glucose_status, inp.profile with
+  | some gs, some p =>
+    !(gs.noise.js ≥ʲ 2 && !(gs.noise.js ≥ʲ 3)) ||
+      (match p.noisyCGMTargetMultiplier with | some (.fin _) => true | _ => false)
+  | _, _ => true
+
 /-- The refusals of `--safe` decided on `inp`, in the order `aid-lean` prints them. -/
 def safeRefusals (inp : DBInputs) : List SafeRefusal :=
   (if validInputB inp then [] else [.invalid]) ++
   (if (inp.meal_data.map carbsTimeOk).getD true then [] else [.carbsNoTime]) ++
   (if datedOk inp then [] else [.undated]) ++
   (if diaOk inp then [] else [.noDia]) ++
-  (if (inp.meal_data.map cobCarbsOk).getD true then [] else [.cobNoCarbs])
+  (if (inp.meal_data.map cobCarbsOk).getD true then [] else [.cobNoCarbs]) ++
+  (if noiseOk inp then [] else [.noisyNoMultiplier])
 
 /-- The message `aid-lean --safe` prints for a refusal. -/
 def SafeRefusal.message : SafeRefusal → String
@@ -63,5 +76,6 @@ def SafeRefusal.message : SafeRefusal → String
   | .undated => "glucose reading has no valid date (F-11)"
   | .noDia => "profile has no numeric dia, so insulin on board computed from it is 0 (F-31)"
   | .cobNoCarbs => "meal data has mealCOB but no positive carbs (F-23)"
+  | .noisyNoMultiplier => "glucose noise is 2 or more and the profile has no numeric noisyCGMTargetMultiplier, so the targets are NaN (F-29)"
 
 end LeanAID

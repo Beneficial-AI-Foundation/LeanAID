@@ -54,11 +54,11 @@ This repository contains:
    - **virtual patients**: 30 simulated patients (simglucose), 512 closed-loop runs of 2 to 7
      days; in the runs driven by `aid-lean`, all 220,608 decisions are identical to oref0's
      ([docs/SIM.md](docs/SIM.md)).
-4. **Machine-checked proofs** about the decisions of the Lean translation: 398 theorems and
+4. **Machine-checked proofs** about the decisions of the Lean translation: 402 theorems and
    lemmas (`LeanAID/Proofs`), no `sorry`; `scripts/check.sh` rejects `sorry`, `axiom`,
    `native_decide` and `decide +native` in every proof file, checks that every theorem in
    `LeanAID/Proofs`, `LeanAID/Fixed` and `LeanAID/Time` uses only Lean's three standard
-   axioms, and prints the axioms of the 124 headline theorems. For input that passes our validity checks they include
+   axioms, and prints the axioms of the 127 headline theorems. For input that passes our validity checks they include
    rules adapted from FDA research on insulin pumps (every rate the algorithm sets that is a
    number stays within the maximum rate, up to half a pump step from rounding; when glucose is
    below oref0's low threshold and not rising and oref0's own input checks pass, it sets a zero
@@ -155,7 +155,8 @@ are read, and the cases where `aid-lean` and oref0 still differ, are in
 `--safe` refuses inputs whose newest glucose reading, the one the glucose status is built
 from, has no date, a missing maximum-basal setting or other settings outside the validity
 checks (V0-V10, [docs/DESIGN.md](docs/DESIGN.md)), carbs without a meal time, COB without positive
-carbs (F-23), a profile without a numeric `dia` (F-31), an `--auto-sens` or
+carbs (F-23), a profile without a numeric `dia` (F-31), a noisy reading (noise 2 or more, below 3) with
+no `noisyCGMTargetMultiplier` in the profile (F-29), an `--auto-sens` or
 `--meal` file it cannot read or parse, a `null` or wrongly typed value in a field the model reads,
 a key that appears twice in an object, or a number too large for a double (also with `--fixed`, although the corrected version handles the
 first two). Without it, `aid-lean` decides as oref0 does, findings included, except on `null` or
@@ -165,7 +166,8 @@ different prediction curves).
 ## The corrected version (`--fixed`)
 
 `LeanAID/Fixed/` is a corrected oref0 next to the unchanged translation: the smallest fixes
-of F-04 (a rate rounded above `maxSafeBasal`), F-11 (undated glucose), F-12 (missing
+of F-04 (a rate rounded above `maxSafeBasal`), F-11 (undated glucose, and readings 5 to 5.05
+minutes in the future), F-12 (missing
 `max_basal`), F-23 (low-glucose suspend with a NaN duration) and F-24 (`splitTimespan` drops
 insulin), each calling `LeanAID/Core` for everything it does not fix. For each fix Lean
 proves when it changes anything (a trigger), that nothing else changes compared with the
@@ -249,11 +251,13 @@ start with a byte-order mark ([docs/DESIGN.md](docs/DESIGN.md), after the table 
   oref0 sets 1.65 U/h at a glucose of 45 mg/dL on valid input (F-28). Clinical limits would
   have to be chosen by a clinician.
 - `--safe` is verified only in part. Its checks on the input it decides (the validity
-  checks, a dated newest reading, a numeric `dia`, carbs with a carb time, COB with carbs)
+  checks, a dated newest reading, a numeric `dia`, carbs with a carb time, COB with carbs, a
+  noise multiplier for a noisy reading)
   are one Lean function, and `safe_accepts_valid` proves that an input it accepts meets
   them all, including the hypothesis of the safety theorems. Its checks on the JSON files
-  (`null` or wrongly typed values, repeated keys, numbers too large for a double) and the
-  JSON reader itself are not proved; that the reader reads files as JavaScript's
+  (`null` or wrongly typed values, repeated keys, numbers too large for a double, unreadable
+  autosens or meal files) and the JSON reader itself are not proved, and an accepted input can
+  still give a NaN command; that the reader reads files as JavaScript's
   `JSON.parse` does is tested only.
 - The rest of `lib/` is not translated. Sensitivity detection (`determine-basal/autosens.js`),
   carbs on board (`meal/total.js`, `determine-basal/cob.js`) and autotune compute inputs to

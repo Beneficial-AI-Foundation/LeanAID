@@ -450,6 +450,65 @@ theorem iob_at_max_input {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
     rcases prelude_iobd hpre with h | ⟨ts, h⟩ <;> rw [h] at hi <;> exact hi
   exact iob_at_max_formula hv hpre hp hi' hmi hle
 
+/-- The target R11's ratio is computed from: `(min_bg + max_bg) / 2`, or 100 when either is
+    not a number. 100 is the value at which `r11UsesTempTarget` is false, which is what
+    oref0's comparisons give for a NaN target: the ratio is then autosens's. -/
+def r11Target (p : Profile) : Rat :=
+  match p.min_bg, p.max_bg with
+  | some (.fin mn), some (.fin mx) => rd (rd (mn + mx) / 2)
+  | _, _ => 100
+
+theorem r11Ratio_100 (p : Profile) (a : Option Autosens) :
+    adjustedBasal p (sensitivityRatioOf p a .nan) = adjustedBasal p (sensitivityRatioOf p a (.fin 100)) := by
+  have h : sensitivityRatioOf p a .nan = sensitivityRatioOf p a (.fin 100) := by
+    rw [sensRatio_eq]
+    cases a <;> simp [sensitivityRatioOf, r11UsesTempTarget, JsNum.gt, JsNum.lt]
+  rw [h]
+
+/-- As `prelude_basal_r11`, for any targets: `min_bg` and `max_bg` need not be numbers. -/
+theorem prelude_basal_r11_any {inp : DBInputs} {pre : Pre} (hpre : dbPrelude inp = .ok pre)
+    {p : Profile} (hp : inp.profile = some p) {cb : Rat} (hcb : p.current_basal = some (.fin cb)) :
+    pre.basal = .fin (r11Basal p cb (r11Ratio p inp.autosens_data (r11Target p))) := by
+  obtain ⟨p', g, mm, io, ct, meal, h1, -, h3, -, -, -, -, -, -, -, -, -, hbasal, -, -⟩ := prelude_ok hpre
+  have hpe : p' = p := by have := stProfile_ok h1; rw [hp] at this; cases this; rfl
+  rw [hpe] at hbasal h3
+  have nan : (mm.1 + mm.2) / 2 = JsNum.nan → r11Target p = 100 →
+      pre.basal = .fin (r11Basal p cb (r11Ratio p inp.autosens_data (r11Target p))) := by
+    intro ht h100
+    rw [hbasal, ht, r11Ratio_100, adjustedBasal_r11 p _ _ hcb, h100]
+  unfold stTargets at h3
+  rcases hmn : p.min_bg with _ | (_ | mn)
+  · rw [hmn] at h3; simp at h3
+  · rcases hmax : p.max_bg with _ | mx
+    · rw [hmn, hmax] at h3; simp at h3
+    · rw [hmn, hmax] at h3; cases h3
+      exact nan (by cases mx <;> rfl) (by simp [r11Target, hmn])
+  · rcases hmax : p.max_bg with _ | (_ | mx)
+    · rw [hmn, hmax] at h3; simp at h3
+    · rw [hmn, hmax] at h3; cases h3
+      exact nan rfl (by simp [r11Target, hmn, hmax])
+    · have := prelude_basal_r11 hpre hp hcb hmn hmax
+      simpa [r11Target, hmn, hmax] using this
+
+/-- **H4 for any targets.** As `iob_at_max_input`, without the hypothesis that `min_bg` and
+    `max_bg` are numbers (`r11Target`), and with `current_basal` taken from valid input. -/
+theorem iob_at_max_any_target {inp : DBInputs} (hv : ValidInput inp) {pre : Pre}
+    (hpre : dbPrelude inp = .ok pre) {p : Profile} (hp : inp.profile = some p)
+    {i mi : Rat} (hi : inputIob inp = some (.fin i)) (hmi : p.max_iob = some (.fin mi)) (hle : mi ≤ i) :
+    (determineBasal inp).units = none ∧
+    ∃ cb, p.current_basal = some (.fin cb) ∧ ∀ r, (determineBasal inp).rate = some (.fin r) →
+      0 ≤ r ∧ r ≤ r11Basal p cb (r11Ratio p inp.autosens_data (r11Target p)) := by
+  have hi' : pre.iobd.iob = some (.fin i) := by
+    unfold inputIob at hi
+    rcases prelude_iobd hpre with h | ⟨ts, h⟩ <;> rw [h] at hi <;> exact hi
+  obtain ⟨hu, b, hb, hr⟩ := iob_at_max hv hpre hi' (prelude_max_iob hpre hp hmi) hle
+  obtain ⟨p', hp', vp⟩ := hv.profile
+  rw [hp] at hp'; cases hp'
+  obtain ⟨cb, hcb, -⟩ := vp.current_basal
+  rw [prelude_basal_r11_any hpre hp hcb] at hb
+  cases hb
+  exact ⟨hu, cb, hcb, hr⟩
+
 /-- **R10 with the adjusted basal written out.** As `low_eventual_rate_le_basal`, with the
     bound stated as R11's formula `round_basal(current_basal × sensitivityRatio)`
     (`r11Basal`, `r11Ratio`) instead of oref0's own `adjustedBasal`, so a wrong
